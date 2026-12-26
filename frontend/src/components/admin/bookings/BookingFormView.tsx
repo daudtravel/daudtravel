@@ -29,6 +29,11 @@ import {
   todayDateOnly,
 } from "@/src/utlis/admin/format";
 import { computeBookingTotals } from "@/src/utlis/admin/bookingTotals";
+import {
+  balanceTone,
+  PAID_TONE,
+  PRICE_TONE,
+} from "@/src/utlis/admin/amountTone";
 import { adminPaths } from "@/src/utlis/admin/paths";
 import {
   CURRENCIES,
@@ -694,7 +699,7 @@ export default function BookingFormView({ id }: { id?: string }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
             {[
-              ["bookings.totalPrice", totals.totalPrice, "text-gray-900"],
+              ["bookings.totalPrice", totals.totalPrice, PRICE_TONE],
               ["bookings.totalCost", totals.totalCost, "text-gray-600"],
               [
                 "bookings.totalCommission",
@@ -706,12 +711,8 @@ export default function BookingFormView({ id }: { id?: string }) {
                 totals.profit,
                 totals.profit < 0 ? "text-red-600" : "text-brand-green",
               ],
-              ["bookings.paidAmount", paid, "text-gray-600"],
-              [
-                "bookings.balanceDue",
-                due,
-                due > 0 ? "text-amber-600" : "text-gray-400",
-              ],
+              ["bookings.paidAmount", paid, PAID_TONE],
+              ["bookings.balanceDue", due, balanceTone(due)],
             ].map(([key, amount, tone]) => (
               <div key={key as string}>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">

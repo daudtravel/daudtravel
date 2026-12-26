@@ -36,6 +36,7 @@ import {
   formatNumber,
   fullName,
 } from "@/src/utlis/admin/format";
+import { balanceTone } from "@/src/utlis/admin/amountTone";
 import { useApiErrorMessage } from "@/src/utlis/admin/errors";
 import { adminPaths } from "@/src/utlis/admin/paths";
 import { useRouter } from "@/src/i18n/routing";
@@ -201,7 +202,7 @@ export default function BookingsListView() {
         <span
           className={cn(
             "whitespace-nowrap font-semibold tabular-nums",
-            row.balanceDue > 0 ? "text-amber-600" : "text-gray-400"
+            balanceTone(row.balanceDue)
           )}
         >
           {money(row.balanceDue, row.currency)}
@@ -330,7 +331,7 @@ export default function BookingsListView() {
                 <dd
                   className={cn(
                     "text-end font-semibold tabular-nums",
-                    row.balanceDue > 0 ? "text-amber-600" : "text-gray-400"
+                    balanceTone(row.balanceDue)
                   )}
                 >
                   {money(row.balanceDue, row.currency)}
