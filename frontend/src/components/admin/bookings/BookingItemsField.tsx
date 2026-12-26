@@ -499,6 +499,7 @@ export default function BookingItemsField({
                   <Input
                     type="date"
                     value={item.checkOut ?? ""}
+                    min={item.checkIn ?? undefined}
                     onChange={(e) =>
                       update(index, { checkOut: e.target.value || null })
                     }

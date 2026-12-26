@@ -931,6 +931,7 @@
     "PASSWORD_UNCHANGED": "The new password must be different from the current one.",
     "PASSWORD_TOO_WEAK": "The password must be at least 8 characters and include letters and digits.",
     "INVALID_DATE_RANGE": "The start date must be before the end date.",
+    "CHECK_OUT_BEFORE_CHECK_IN": "Check-out can't be before check-in.",
     "INVALID_EMAIL": "Enter a valid email.",
     "RATE_UNAVAILABLE": "No exchange rate is available for this currency. Update the rates or set one manually.",
     "BASE_CURRENCY_RATE": "The base currency always has a rate of 1.",

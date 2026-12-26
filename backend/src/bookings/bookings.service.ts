@@ -29,6 +29,7 @@ import {
   parseOptionalDateOnly,
 } from '@/common/utils/date-only.util';
 import { normalizeRoomTypeValue } from '@/common/utils/room-types.util';
+import { assertBookingDates, assertItemDates } from './booking-dates';
 import { computeTotals, money } from './booking-totals';
 import {
   BOOKING_SORT_FIELDS,
@@ -572,14 +573,13 @@ export class BookingsService {
     const items = dto.items ?? [];
     const commissions = dto.commissions ?? [];
     this.validateItemTypes(dto.type, items);
+    assertItemDates(items);
     await this.assertReferencesExist(items, commissions, dto.referrerId);
     await this.assertOrderLink(dto.tourOrderId, dto.transferOrderId);
 
     const startDate = parseDateOnly(dto.startDate, 'startDate');
     const endDate = parseOptionalDateOnly(dto.endDate, 'endDate');
-    if (endDate && endDate < startDate) {
-      throw new BadRequestException('INVALID_DATE_RANGE');
-    }
+    assertBookingDates(startDate, endDate);
 
     const currency = dto.currency ?? Currency.GEL;
     const fxRate = await this.currency.getRate(currency, startDate);
@@ -662,6 +662,7 @@ export class BookingsService {
         createdById: true,
         currency: true,
         startDate: true,
+        endDate: true,
         paidAmount: true,
         tourOrderId: true,
         transferOrderId: true,
@@ -688,7 +689,10 @@ export class BookingsService {
 
     const items = dto.items;
     const commissions = dto.commissions;
-    if (items) this.validateItemTypes(type, items);
+    if (items) {
+      this.validateItemTypes(type, items);
+      assertItemDates(items);
+    }
     await this.assertReferencesExist(
       items ?? [],
       commissions ?? [],
@@ -703,8 +707,12 @@ export class BookingsService {
       dto.endDate !== undefined
         ? parseOptionalDateOnly(dto.endDate, 'endDate')
         : undefined;
-    if (endDate && endDate < startDate) {
-      throw new BadRequestException('INVALID_DATE_RANGE');
+    // Moving only the start must not pass the end already on file
+    if (dto.startDate || endDate) {
+      assertBookingDates(
+        startDate,
+        endDate !== undefined ? endDate : existing.endDate,
+      );
     }
 
     const currency = dto.currency ?? existing.currency;

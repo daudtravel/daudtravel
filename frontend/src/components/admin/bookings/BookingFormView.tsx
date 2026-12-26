@@ -338,8 +338,22 @@ export default function BookingFormView({ id }: { id?: string }) {
       toast.error(t("bookings.startDateRequired"));
       return;
     }
+    // YYYY-MM-DD strings sort like the dates they stand for
+    if (form.endDate && form.endDate < form.startDate) {
+      toast.error(t("errors.INVALID_DATE_RANGE"));
+      return;
+    }
     if (items.some((item) => !item.title.trim())) {
       toast.error(t("bookings.itemTitleRequired"));
+      return;
+    }
+    const badStay = items.find(
+      (item) => item.checkIn && item.checkOut && item.checkOut < item.checkIn
+    );
+    if (badStay) {
+      toast.error(
+        `${badStay.title.trim()}: ${t("errors.CHECK_OUT_BEFORE_CHECK_IN")}`
+      );
       return;
     }
 
@@ -511,6 +525,7 @@ export default function BookingFormView({ id }: { id?: string }) {
             <Input
               type="date"
               value={form.endDate}
+              min={form.startDate || undefined}
               onChange={(e) => set("endDate", e.target.value)}
               className={adminInputClass}
             />
