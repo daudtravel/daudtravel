@@ -110,6 +110,17 @@ export class CreatePartnerDto {
   isActive?: boolean;
 
   @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Staff member this partner is (sees these commissions as their own); only users with access to all records may set it',
+  })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(60)
+  userId?: string | null;
+
+  @ApiPropertyOptional({
     description: 'Owner; only users with access to all records may set it',
   })
   @IsOptional()

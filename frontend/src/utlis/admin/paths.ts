@@ -14,6 +14,8 @@ export const adminPaths = {
   roleNew: "/admin/roles/new",
   role: (id: string) => `/admin/roles/${encodeURIComponent(id)}`,
 
+  myEarnings: "/admin/my-earnings",
+
   calendar: "/admin/calendar",
   bookings: "/admin/bookings",
   bookingNew: "/admin/bookings/new",

@@ -349,6 +349,8 @@ model User {
 
   roles Role[]
 
+  /// The partner record this person earns commissions under.
+  partner             Partner?       @relation("PartnerUser")
   createdPartners     Partner[]      @relation("PartnerCreatedBy")
   createdDrivers      Driver[]       @relation("DriverCreatedBy")
   createdVehicles     Vehicle[]      @relation("VehicleCreatedBy")
@@ -421,10 +423,13 @@ model Partner {
   commissionRate Decimal     @default(0) @map("commission_rate") @db.Decimal(5, 2)
   notes          String?     @db.Text
   isActive       Boolean     @default(true) @map("is_active")
+  /// The staff member this partner is, so they can see their own earnings.
+  userId         String?     @unique @map("user_id")
   createdById    String?     @map("created_by_id")
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
+  user            User?               @relation("PartnerUser", fields: [userId], references: [id], onDelete: SetNull)
   createdBy       User?               @relation("PartnerCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   referredDrivers Driver[]            @relation("DriverReferrer")
   bookings        Booking[]           @relation("BookingReferrer")

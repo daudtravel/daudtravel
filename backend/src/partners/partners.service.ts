@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PermissionModule, Prisma } from '@prisma/client';
 import { assertNotInUse } from '@/common/utils/in-use.util';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -27,9 +32,11 @@ const PARTNER_SELECT = {
   commissionRate: true,
   notes: true,
   isActive: true,
+  userId: true,
   createdById: true,
   createdAt: true,
   updatedAt: true,
+  user: { select: { id: true, firstName: true, lastName: true } },
   createdBy: { select: { id: true, firstName: true, lastName: true } },
 } satisfies Prisma.PartnerSelect;
 
@@ -44,6 +51,31 @@ export class PartnersService {
 
   private format(row: PartnerRow) {
     return { ...row, commissionRate: Number(row.commissionRate) };
+  }
+
+  /**
+   * Whoever is linked sees every booking with a commission to this partner, so
+   * only users with access to all partners may link, one partner per person.
+   */
+  private async resolveUserLink(
+    user: AuthUser,
+    action: 'create' | 'edit',
+    userId: string | null | undefined,
+    partnerId?: string,
+  ): Promise<string | null | undefined> {
+    if (userId === undefined || !this.access.canAll(user, MODULE, action)) {
+      return undefined;
+    }
+    if (userId === null) return null;
+    const target = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { partner: { select: { id: true } } },
+    });
+    if (!target) throw new BadRequestException('USER_NOT_FOUND');
+    if (target.partner && target.partner.id !== partnerId) {
+      throw new ConflictException('USER_ALREADY_LINKED');
+    }
+    return userId;
   }
 
   async findAll(user: AuthUser, query: ListPartnersQueryDto) {
@@ -125,6 +157,7 @@ export class PartnersService {
   }
 
   async create(user: AuthUser, dto: CreatePartnerDto) {
+    const userId = await this.resolveUserLink(user, 'create', dto.userId);
     const row = await this.prisma.partner.create({
       data: {
         name: dto.name,
@@ -134,6 +167,7 @@ export class PartnersService {
         commissionRate: new Prisma.Decimal(dto.commissionRate ?? 0),
         notes: dto.notes ?? null,
         isActive: dto.isActive ?? true,
+        userId: userId ?? null,
         createdById: this.access.resolveOwnerId(
           user,
           MODULE,
@@ -153,6 +187,7 @@ export class PartnersService {
     });
     if (!existing) throw new NotFoundException('NOT_FOUND');
     this.access.assertRecordAccess(user, MODULE, 'edit', existing.createdById);
+    const userId = await this.resolveUserLink(user, 'edit', dto.userId, id);
 
     const row = await this.prisma.partner.update({
       where: { id },
@@ -166,6 +201,7 @@ export class PartnersService {
         }),
         ...(dto.notes !== undefined && { notes: dto.notes }),
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+        ...(userId !== undefined && { userId }),
         ...(dto.createdById !== undefined &&
           this.access.canAll(user, MODULE, 'edit') && {
             createdById: dto.createdById,

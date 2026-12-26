@@ -24,6 +24,7 @@ import {
   Truck,
   UserCog,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { adminPaths } from "@/src/utlis/admin/paths";
@@ -55,6 +56,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         icon: LayoutDashboard,
         requires: "authenticated",
         exact: true,
+      },
+      {
+        key: "myEarnings",
+        href: adminPaths.myEarnings,
+        icon: Wallet,
+        requires: "authenticated",
       },
     ],
   },

@@ -810,7 +810,8 @@
     "transactions": "Income & expenses",
     "finance": "Finance report",
     "catalog": "Price catalog",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "myEarnings": "My earnings"
   },
   "login": {
     "eyebrow": "Back office",
@@ -960,7 +961,8 @@
     "BOOKING_NOT_FOUND": "That booking no longer exists.",
     "RANGE_TOO_LONG": "That period is too long (62 days at most).",
     "ACCOMMODATION_NOT_FOUND": "That website listing no longer exists.",
-    "ACCOMMODATION_ALREADY_LINKED": "This website listing is already linked to another hotel."
+    "ACCOMMODATION_ALREADY_LINKED": "This website listing is already linked to another hotel.",
+    "USER_ALREADY_LINKED": "This user is already linked to another partner."
   },
   "users": {
     "title": "Users",
@@ -1212,7 +1214,10 @@
       "DRIVER": "Driver",
       "INDIVIDUAL": "Individual",
       "OTHER": "Other"
-    }
+    },
+    "user": "Panel user",
+    "userHint": "If this partner is a staff member, pick their account; they will see their commissions on the “My earnings” page.",
+    "noUser": "Not linked"
   },
   "hotels": {
     "subtitle": "The hotel directory: prices, commission and who to call",
@@ -1617,5 +1622,14 @@
       "TRANSFER_ORDER": "Transfer order",
       "SERVICE_END": "Service ends"
     }
+  },
+  "earnings": {
+    "subtitle": "Bookings you entered or earn a commission on. The month is the one the trip starts in.",
+    "earned": "My commission",
+    "unpaidTotal": "Still due from all months: {amount}",
+    "enteredByOther": "entered by someone else",
+    "notLinked": "Your account isn't linked to a partner record, so your commission shows as 0. An administrator can link it on the Partners page.",
+    "cannotOpen": "You don't have access to open this booking.",
+    "empty": "No bookings this month"
   }
 }

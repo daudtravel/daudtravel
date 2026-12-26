@@ -810,7 +810,8 @@
     "transactions": "Gelir ve gider",
     "finance": "Mali rapor",
     "catalog": "Fiyat kataloğu",
-    "calendar": "Takvim"
+    "calendar": "Takvim",
+    "myEarnings": "Kazancım"
   },
   "login": {
     "eyebrow": "Yönetim paneli",
@@ -960,7 +961,8 @@
     "BOOKING_NOT_FOUND": "Rezervasyon bulunamadı.",
     "RANGE_TOO_LONG": "Bu dönem çok uzun (en fazla 62 gün).",
     "ACCOMMODATION_NOT_FOUND": "Web sitesi ilanı bulunamadı.",
-    "ACCOMMODATION_ALREADY_LINKED": "Bu ilan zaten başka bir otele bağlı."
+    "ACCOMMODATION_ALREADY_LINKED": "Bu ilan zaten başka bir otele bağlı.",
+    "USER_ALREADY_LINKED": "Bu kullanıcı başka bir ortağa bağlı."
   },
   "users": {
     "title": "Kullanıcılar",
@@ -1212,7 +1214,10 @@
       "DRIVER": "Şoför",
       "INDIVIDUAL": "Bireysel",
       "OTHER": "Diğer"
-    }
+    },
+    "user": "Panel kullanıcısı",
+    "userHint": "Bu ortak bir çalışansa hesabını seçin; komisyonlarını \"Kazancım\" sayfasında görür.",
+    "noUser": "Bağlı değil"
   },
   "hotels": {
     "subtitle": "Otel rehberi: fiyatlar, komisyon ve iletişim numaraları",
@@ -1617,5 +1622,14 @@
       "TRANSFER_ORDER": "Transfer siparişi",
       "SERVICE_END": "Hizmet bitişi"
     }
+  },
+  "earnings": {
+    "subtitle": "Girdiğiniz veya komisyon aldığınız rezervasyonlar. Ay, turun başlangıç tarihine göredir.",
+    "earned": "Komisyonum",
+    "unpaidTotal": "Tüm aylardan kalan: {amount}",
+    "enteredByOther": "başkası girdi",
+    "notLinked": "Hesabınız bir ortak kaydına bağlı değil, bu yüzden komisyon 0 görünüyor. Yönetici, Ortaklar sayfasında kaydınızı hesabınıza bağlayabilir.",
+    "cannotOpen": "Bu rezervasyonu açma yetkiniz yok.",
+    "empty": "Bu ay rezervasyon yok"
   }
 }
