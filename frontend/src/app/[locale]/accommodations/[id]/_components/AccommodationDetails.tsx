@@ -46,6 +46,7 @@ import {
   SelectValue,
 } from "@/src/components/ui/select";
 import renderDescription from "@/src/components/textEditor/RenderText";
+import HotelStars from "../../_components/HotelStars";
 import { useAccommodationById } from "@/src/hooks/accommodations/useAccommodationById";
 import { CONTACT } from "@/src/constants/accommodations.constants";
 import {
@@ -242,6 +243,11 @@ export default function AccommodationDetails() {
               <h1 className="text-2xl md:text-3xl font-bold text-brand-green">
                 {localization?.name}
               </h1>
+              {!!item.stars && (
+                <div className="mt-2">
+                  <HotelStars stars={item.stars} />
+                </div>
+              )}
               <div className="flex items-center gap-2 mt-2 text-gray-600">
                 <MapPin className="w-4 h-4 text-brand-green" />
                 <span className="text-sm">

@@ -32,6 +32,12 @@ export class AccommodationsService {
     images: { orderBy: { order: 'asc' as const } },
   };
 
+  /** What a visitor gets: the listing and its hotel's stars, nothing else. */
+  private readonly PUBLIC_INCLUDE = {
+    ...this.DEFAULT_INCLUDE,
+    hotel: { select: { stars: true } },
+  };
+
   /** Admin rows also name the hotel-directory entry filled from a listing. */
   private readonly ADMIN_INCLUDE = {
     ...this.DEFAULT_INCLUDE,
@@ -62,6 +68,16 @@ export class AccommodationsService {
         hotel.createdById,
       );
     return { id: canOpen ? hotel.id : null };
+  }
+
+  /** Stars come from the linked directory entry; an apartment has none. */
+  private toPublic<
+    T extends { type: string; hotel: { stars: number | null } | null },
+  >({ hotel, ...item }: T) {
+    return {
+      ...item,
+      stars: item.type === 'HOTEL' ? (hotel?.stars ?? null) : null,
+    };
   }
 
   async create(dto: CreateAccommodationDto) {
@@ -152,33 +168,28 @@ export class AccommodationsService {
     });
     const orderBy = this.buildOrderBy(sortBy, sortOrder);
 
+    const slice = { where, skip, take: limit, orderBy };
+    // The public list is unauthenticated: no back-office data there
     const [items, total] = await Promise.all([
-      this.prisma.accommodation.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy,
-        // The public list is unauthenticated: no back-office data there
-        include: publicOnly ? this.DEFAULT_INCLUDE : this.ADMIN_INCLUDE,
-      }),
+      publicOnly
+        ? this.prisma.accommodation
+            .findMany({ ...slice, include: this.PUBLIC_INCLUDE })
+            .then((rows) => rows.map((row) => this.toPublic(row)))
+        : this.prisma.accommodation
+            .findMany({ ...slice, include: this.ADMIN_INCLUDE })
+            .then((rows) =>
+              rows.map((row) => ({
+                ...row,
+                hotel: this.directoryEntry(user, row.hotel),
+              })),
+            ),
       this.prisma.accommodation.count({ where }),
     ]);
 
     // Pick the requested locale with fallback so an item is never hidden
     // just because a translation is missing
     const processed = items.map((item) =>
-      this.applyLocaleWithFallback(
-        publicOnly
-          ? item
-          : {
-              ...item,
-              hotel: this.directoryEntry(
-                user,
-                (item as { hotel?: DirectoryEntryRef | null }).hotel,
-              ),
-            },
-        locale,
-      ),
+      this.applyLocaleWithFallback(item, locale),
     );
 
     return {
@@ -190,14 +201,14 @@ export class AccommodationsService {
   async findOne(id: string, locale?: string) {
     const item = await this.prisma.accommodation.findUnique({
       where: { id },
-      include: this.DEFAULT_INCLUDE,
+      include: this.PUBLIC_INCLUDE,
     });
 
     if (!item) {
       throw new NotFoundException(`Accommodation with ID ${id} not found`);
     }
 
-    return this.applyLocaleWithFallback(item, locale);
+    return this.applyLocaleWithFallback(this.toPublic(item), locale);
   }
 
   async update(id: string, dto: UpdateAccommodationDto) {

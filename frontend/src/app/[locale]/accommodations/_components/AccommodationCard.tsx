@@ -16,6 +16,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Accommodation } from "@/src/types/accommodations.type";
 import { Button } from "@/src/components/ui/button";
+import HotelStars from "./HotelStars";
 
 export const AccommodationCard = ({ item }: { item: Accommodation }) => {
   const t = useTranslations("accommodations");
@@ -72,6 +73,8 @@ export const AccommodationCard = ({ item }: { item: Accommodation }) => {
           <h2 className="text-base font-semibold line-clamp-1 text-brand-green">
             {localization?.name}
           </h2>
+
+          <HotelStars stars={item.stars} />
 
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-brand-green shrink-0" />

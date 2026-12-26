@@ -57,5 +57,6 @@
     "EXECUTIVE_SUITE": "جناح تنفيذي",
     "SUITE": "جناح",
     "DELUXE": "غرفة ديلوكس"
-  }
+  },
+  "stars": "فندق {count} نجوم"
 }
