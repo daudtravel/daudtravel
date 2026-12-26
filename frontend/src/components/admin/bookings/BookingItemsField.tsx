@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { Input } from "@/src/components/ui/input";
 import { Button } from "@/src/components/ui/button";
+import { Textarea } from "@/src/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -20,11 +21,14 @@ import { adminInputClass } from "@/src/components/admin/form/FormFields";
 import { useHotelOptions } from "@/src/hooks/admin/useHotels";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
 import { useVehicleOptions } from "@/src/hooks/admin/useVehicles";
-import { useAdminTours } from "@/src/hooks/admin/useAdminLists";
+import { useTourOptions } from "@/src/hooks/admin/useAdminLists";
 import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { useRoomTypeLabel } from "@/src/hooks/useRoomTypeLabel";
-import { usePermissions } from "@/src/components/admin/access/usePermissions";
 import { fullName, formatNumber } from "@/src/utlis/admin/format";
+import {
+  PROGRAM_MAX_LENGTH,
+  tourProgram,
+} from "@/src/utlis/admin/tourProgram";
 import { pickLocalization } from "@/src/types/admin/website.types";
 import {
   CUSTOM_ROOM_TYPE_MAX_LENGTH,
@@ -348,14 +352,12 @@ export default function BookingItemsField({
 }) {
   const t = useTranslations("admin");
   const locale = useLocale();
-  const { can } = usePermissions();
   const duration = useDurationLabel();
 
   const hotels = useHotelOptions();
   const drivers = useDriverOptions();
   const vehicles = useVehicleOptions();
-  const tours = useAdminTours({ limit: 100, sortBy: "createdAt" });
-  const canSeeTours = can("WEBSITE");
+  const tours = useTourOptions();
 
   const allowed = ALLOWED_ITEM_TYPES[bookingType];
   // A package has one price for everything, so its lines only have a cost
@@ -417,6 +419,25 @@ export default function BookingItemsField({
       if (!item.title.trim()) {
         patch.title = `${driver.vehicles[0].brand} ${driver.vehicles[0].model}`;
       }
+    }
+    update(index, patch);
+  };
+
+  const tourText = (tourId: string | null | undefined) =>
+    pickLocalization(
+      tours.data?.find((tour) => tour.id === tourId)?.localizations,
+      locale
+    );
+
+  /** Choosing a tour copies its programme, unless someone wrote their own. */
+  const onTourChange = (index: number, tourId: string | null) => {
+    const item = value[index];
+    const tour = tourText(tourId);
+    const patch: Partial<BookingItemPayload> = { tourId };
+    if (tour?.name && !item.title.trim()) patch.title = tour.name;
+    const written = item.program?.trim();
+    if (!written || written === tourProgram(tourText(item.tourId))) {
+      patch.program = tourProgram(tour) || null;
     }
     update(index, patch);
   };
@@ -700,29 +721,16 @@ export default function BookingItemsField({
                     </SelectContent>
                   </Select>
                 </label>
-                {item.type === "TOUR" && canSeeTours && (
+                {item.type === "TOUR" && (
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
                       {t("nav.websiteTours")}
                     </span>
                     <Select
                       value={item.tourId ?? "__none__"}
-                      onValueChange={(next) => {
-                        const tourId = next === "__none__" ? null : next;
-                        const tour = tours.data?.data.find(
-                          (row) => row.id === tourId
-                        );
-                        const name = pickLocalization(
-                          tour?.localizations,
-                          locale
-                        )?.name;
-                        update(index, {
-                          tourId,
-                          ...(name && !item.title.trim()
-                            ? { title: name }
-                            : {}),
-                        });
-                      }}
+                      onValueChange={(next) =>
+                        onTourChange(index, next === "__none__" ? null : next)
+                      }
                       disabled={disabled}
                     >
                       <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
@@ -732,7 +740,7 @@ export default function BookingItemsField({
                         <SelectItem value="__none__">
                           {t("bookings.noTour")}
                         </SelectItem>
-                        {(tours.data?.data ?? []).map((tour) => (
+                        {(tours.data ?? []).map((tour) => (
                           <SelectItem key={tour.id} value={tour.id}>
                             {pickLocalization(tour.localizations, locale)
                               ?.name ?? tour.id}
@@ -743,6 +751,47 @@ export default function BookingItemsField({
                   </label>
                 )}
                 {serviceDates(index)}
+              </div>
+            )}
+
+            {/* Also on a line that was a tour before its type changed */}
+            {(item.type === "TOUR" || item.program) && (
+              <div className="mb-2">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor={`item-program-${index}`}
+                    className="text-xs font-semibold uppercase tracking-wide text-gray-500"
+                  >
+                    {t("bookings.program")}
+                  </label>
+                  {item.tourId &&
+                    tourProgram(tourText(item.tourId)) !==
+                      (item.program?.trim() ?? "") && (
+                      <button
+                        type="button"
+                        disabled={disabled || !tours.data}
+                        onClick={() =>
+                          update(index, {
+                            program: tourProgram(tourText(item.tourId)) || null,
+                          })
+                        }
+                        className="text-xs font-semibold text-brand-green hover:underline disabled:opacity-50"
+                      >
+                        {t("bookings.programFromTour")}
+                      </button>
+                    )}
+                </div>
+                <Textarea
+                  id={`item-program-${index}`}
+                  value={item.program ?? ""}
+                  onChange={(e) => update(index, { program: e.target.value })}
+                  placeholder={t("bookings.programHint")}
+                  rows={item.program ? 6 : 2}
+                  maxLength={PROGRAM_MAX_LENGTH}
+                  dir="auto"
+                  disabled={disabled}
+                  className="rounded-xl border-gray-200 bg-white"
+                />
               </div>
             )}
 

@@ -1432,7 +1432,10 @@
     "nightCount": "{count, plural, one {ليلة واحدة} two {ليلتان} few {# ليالٍ} many {# ليلة} other {# ليلة}}",
     "dayCount": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
     "hotelCustom": "غير موجود في القائمة، اكتبه يدويًا…",
-    "hotelCustomPlaceholder": "اسم الفندق"
+    "hotelCustomPlaceholder": "اسم الفندق",
+    "program": "برنامج الجولة",
+    "programHint": "يُملأ عند اختيار الجولة ويظهر في قسيمة العميل",
+    "programFromTour": "نسخ من الجولة مجددًا"
   },
   "transactions": {
     "subtitle": "ما يكسبه المكتب وما ينفقه",

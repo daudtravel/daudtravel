@@ -7,6 +7,12 @@ export interface Localization {
   [key: string]: unknown;
 }
 
+/** A tour in the booking form: its name and the programme to copy. */
+export type TourOption = Pick<
+  AdminTourRow,
+  "id" | "days" | "nights" | "localizations"
+>;
+
 export interface AdminTourRow {
   id: string;
   type: "GROUP" | "INDIVIDUAL";

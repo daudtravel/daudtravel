@@ -231,6 +231,16 @@ export class BookingItemDto {
   @Matches(DATE_ONLY_REGEX, { message: 'endDate must be YYYY-MM-DD' })
   endDate?: string | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Tour programme, printed on the voucher',
+  })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(10000)
+  program?: string | null;
+
   @ApiPropertyOptional({ default: 0, description: 'What the client pays' })
   @IsOptional()
   @Transform(toNullableNumber)

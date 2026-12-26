@@ -199,6 +199,7 @@ export default function BookingFormView({ id }: { id?: string }) {
         vehicleId: item.vehicleId,
         serviceDate: item.serviceDate,
         endDate: item.endDate,
+        program: item.program,
         salePrice: item.salePrice,
         costPrice: item.costPrice,
         supplierPaid: item.supplierPaid,
@@ -290,6 +291,8 @@ export default function BookingFormView({ id }: { id?: string }) {
           !item.id &&
           !item.hotelId &&
           !item.hotelName &&
+          !item.tourId &&
+          !item.program &&
           !item.roomType &&
           !item.roomNumber &&
           !item.checkIn &&

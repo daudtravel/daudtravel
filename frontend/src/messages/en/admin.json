@@ -1432,7 +1432,10 @@
     "nightCount": "{count, plural, one {# night} other {# nights}}",
     "dayCount": "{count, plural, one {# day} other {# days}}",
     "hotelCustom": "Not in the list, type it…",
-    "hotelCustomPlaceholder": "Hotel name"
+    "hotelCustomPlaceholder": "Hotel name",
+    "program": "Tour programme",
+    "programHint": "Filled in when you choose a tour; shown on the client's voucher",
+    "programFromTour": "Copy from the tour again"
   },
   "transactions": {
     "subtitle": "What the office earns and what it spends",

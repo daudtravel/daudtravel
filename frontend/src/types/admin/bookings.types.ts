@@ -58,6 +58,8 @@ export interface BookingItem {
   vehicleId: string | null;
   serviceDate: string | null;
   endDate: string | null;
+  /** Tour programme, shown to the client. */
+  program: string | null;
   salePrice: number;
   costPrice: number;
   profit: number;
@@ -162,6 +164,7 @@ export interface BookingItemPayload {
   vehicleId?: string | null;
   serviceDate?: string | null;
   endDate?: string | null;
+  program?: string | null;
   salePrice?: number | null;
   costPrice?: number | null;
   supplierPaid?: boolean;

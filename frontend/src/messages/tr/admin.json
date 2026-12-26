@@ -1432,7 +1432,10 @@
     "nightCount": "{count, plural, other {# gece}}",
     "dayCount": "{count, plural, other {# gün}}",
     "hotelCustom": "Listede yok, elle yaz…",
-    "hotelCustomPlaceholder": "Otelin adı"
+    "hotelCustomPlaceholder": "Otelin adı",
+    "program": "Tur programı",
+    "programHint": "Tur seçilince kendiliğinden dolar, müşteriye giden çıktıda görünür",
+    "programFromTour": "Turdan yeniden al"
   },
   "transactions": {
     "subtitle": "Ofisin kazandığı ve harcadığı",

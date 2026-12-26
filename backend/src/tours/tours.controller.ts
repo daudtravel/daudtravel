@@ -13,7 +13,11 @@ import {
 } from '@nestjs/common';
 import { ToursService } from './tours.service';
 import { AuthGuard } from '@/common/guards/auth.guard';
-import { RequirePermission } from '@/access/access.decorators';
+import {
+  LOOKUP_CONSUMERS,
+  RequireAnyPermission,
+  RequirePermission,
+} from '@/access/access.decorators';
 import { PermissionModule } from '@prisma/client';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import {
@@ -165,6 +169,14 @@ export class ToursController {
           : 'No tours found',
       ...result,
     };
+  }
+
+  @Get('options')
+  @UseGuards(AuthGuard)
+  @RequireAnyPermission(...LOOKUP_CONSUMERS)
+  @ApiOperation({ summary: 'Tours with their programme, for pickers' })
+  async options() {
+    return { data: await this.toursService.options() };
   }
 
   @Get(':id')

@@ -109,6 +109,27 @@ export class ToursService {
     };
   }
 
+  /** Every tour, hidden ones too, with what a booking copies from it. */
+  options() {
+    return this.prisma.tour.findMany({
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        days: true,
+        nights: true,
+        localizations: {
+          select: {
+            locale: true,
+            name: true,
+            description: true,
+            startLocation: true,
+            locations: true,
+          },
+        },
+      },
+    });
+  }
+
   async findOne(id: string, locale?: string) {
     const tour = await this.prisma.tour.findUnique({
       where: { id },

@@ -1432,7 +1432,10 @@
     "nightCount": "{count, plural, one {# ночь} few {# ночи} many {# ночей} other {# ночи}}",
     "dayCount": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
     "hotelCustom": "Нет в списке, ввести вручную…",
-    "hotelCustomPlaceholder": "Название отеля"
+    "hotelCustomPlaceholder": "Название отеля",
+    "program": "Программа тура",
+    "programHint": "Заполняется при выборе тура, видна в ваучере клиента",
+    "programFromTour": "Взять из тура заново"
   },
   "transactions": {
     "subtitle": "Что офис зарабатывает и на что тратит",

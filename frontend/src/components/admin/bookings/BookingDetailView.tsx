@@ -51,6 +51,7 @@ import {
 } from "@/src/types/admin/bookings.types";
 import { cn } from "@/src/utlis/cn";
 import BookingItemDetails from "./BookingItemDetails";
+import BookingPrograms from "./BookingPrograms";
 
 export function bookingNumber(booking: { number: number }) {
   return `BK-${String(booking.number).padStart(6, "0")}`;
@@ -462,6 +463,8 @@ export default function BookingDetailView({ id }: { id: string }) {
           </table>
         </div>
       </Panel>
+
+      <BookingPrograms items={b.items} />
 
       {/* Commissions */}
       {b.commissions.length > 0 && (

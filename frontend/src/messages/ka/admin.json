@@ -1432,7 +1432,10 @@
     "nightCount": "{count, plural, other {# ღამე}}",
     "dayCount": "{count, plural, other {# დღე}}",
     "hotelCustom": "სიაში არ არის, ხელით ჩაწერა…",
-    "hotelCustomPlaceholder": "სასტუმროს სახელი"
+    "hotelCustomPlaceholder": "სასტუმროს სახელი",
+    "program": "ტურის პროგრამა",
+    "programHint": "ივსება ტურის არჩევისას და ჩანს კლიენტის ვაუჩერზე",
+    "programFromTour": "ტურიდან ხელახლა აღება"
   },
   "transactions": {
     "subtitle": "ოფისის შემოსავალი და ხარჯები",

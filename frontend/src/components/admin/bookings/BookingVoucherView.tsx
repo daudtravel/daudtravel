@@ -31,6 +31,7 @@ import {
 } from "@/src/utlis/admin/voucherOptions";
 import { cn } from "@/src/utlis/cn";
 import BookingItemDetails from "./BookingItemDetails";
+import BookingPrograms from "./BookingPrograms";
 import { bookingNumber, STATUS_TONE } from "./BookingDetailView";
 
 /**
@@ -303,6 +304,8 @@ export default function BookingVoucherView({ id }: { id: string }) {
           )}
         </table>
       </Panel>
+
+      <BookingPrograms items={b.items} />
 
       {options.notes && b.notes && (
         <Panel title={t("common.notes")}>
