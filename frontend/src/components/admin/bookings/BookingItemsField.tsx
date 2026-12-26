@@ -710,7 +710,11 @@ export default function BookingItemsField({
                       {(vehicles.data ?? [])
                         .filter(
                           (vehicle) =>
-                            !item.driverId || vehicle.driverId === item.driverId
+                            !item.driverId ||
+                            vehicle.driverId === item.driverId ||
+                            // A company car has no driver of its own
+                            !vehicle.driverId ||
+                            vehicle.id === item.vehicleId
                         )
                         .map((vehicle) => (
                           <SelectItem key={vehicle.id} value={vehicle.id}>

@@ -69,7 +69,7 @@ interface FormState {
   currency: CurrencyCode;
   /** Packages only: the one price agreed with the client. */
   agreedPrice: number | null;
-  paidAmount: string;
+  paidAmount: number | null;
   paymentMethod: string;
   referrerId: string;
   notes: string;
@@ -89,7 +89,7 @@ const EMPTY: FormState = {
   endDate: "",
   currency: "GEL",
   agreedPrice: null,
-  paidAmount: "",
+  paidAmount: null,
   paymentMethod: "",
   referrerId: "",
   notes: "",
@@ -177,7 +177,7 @@ export default function BookingFormView({ id }: { id?: string }) {
       agreedPrice:
         booking.agreedPrice ??
         (booking.type === "PACKAGE" ? booking.totalPrice : null),
-      paidAmount: String(booking.paidAmount ?? 0),
+      paidAmount: booking.paidAmount,
       paymentMethod: booking.paymentMethod ?? "",
       referrerId: booking.referrerId ?? "",
       notes: booking.notes ?? "",
@@ -241,7 +241,7 @@ export default function BookingFormView({ id }: { id?: string }) {
       children: String(data.children),
       startDate: data.startDate,
       currency: data.currency,
-      paidAmount: String(data.paidAmount),
+      paidAmount: data.paidAmount,
       status: "CONFIRMED",
     }));
     setItems(data.items);
@@ -266,7 +266,7 @@ export default function BookingFormView({ id }: { id?: string }) {
       ),
     [items, commissions, isPackage, form.agreedPrice]
   );
-  const paid = Number(form.paidAmount.replace(",", ".")) || 0;
+  const paid = form.paidAmount ?? 0;
   const due = Math.round((totals.totalPrice - paid) * 100) / 100;
 
   /** Switching type resets the preset lines of an empty booking. */
@@ -667,10 +667,9 @@ export default function BookingFormView({ id }: { id?: string }) {
             }))}
           />
           <Field label={t("bookings.paidAmount")}>
-            <Input
+            <DecimalInput
               value={form.paidAmount}
-              onChange={(e) => set("paidAmount", e.target.value)}
-              inputMode="decimal"
+              onChange={(amount) => set("paidAmount", amount)}
               className={cn(adminInputClass, "text-end tabular-nums")}
             />
           </Field>

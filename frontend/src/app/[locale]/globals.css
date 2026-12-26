@@ -119,6 +119,19 @@ html.admin-mode body {
   width: auto;
 }
 
+/* iPhones give date boxes a width of their own, which pushed them out of
+   their card, and centre the text inside. */
+html.admin-mode input[type="date"] {
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html.admin-mode input[type="date"]::-webkit-date-and-time-value {
+  text-align: start;
+}
+
 .admin-theme input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.6;
