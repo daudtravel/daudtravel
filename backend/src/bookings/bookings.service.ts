@@ -532,15 +532,33 @@ export class BookingsService {
     if (query.search) {
       const search = query.search;
       const asNumber = Number(search.replace(/^BK-?/i, ''));
+      const contains = { contains: search, mode: 'insensitive' as const };
+      // "Iago", "Giga Beridze": every word is in the first or the last name
+      const personNamed = {
+        AND: search.split(/\s+/).map((word) => ({
+          OR: [
+            { firstName: { contains: word, mode: 'insensitive' as const } },
+            { lastName: { contains: word, mode: 'insensitive' as const } },
+          ],
+        })),
+      };
       and.push({
         OR: [
-          { touristName: { contains: search, mode: 'insensitive' } },
-          { touristPhone: { contains: search, mode: 'insensitive' } },
-          { touristEmail: { contains: search, mode: 'insensitive' } },
-          { notes: { contains: search, mode: 'insensitive' } },
+          { touristName: contains },
+          { touristPhone: contains },
+          { touristEmail: contains },
+          { notes: contains },
+          { createdBy: personNamed },
+          { referrer: { name: contains } },
           {
             items: {
-              some: { title: { contains: search, mode: 'insensitive' } },
+              some: {
+                OR: [
+                  { title: contains },
+                  { hotel: { name: contains } },
+                  { driver: personNamed },
+                ],
+              },
             },
           },
           ...(Number.isInteger(asNumber) && asNumber > 0

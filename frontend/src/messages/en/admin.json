@@ -1306,7 +1306,7 @@
     "deleteTitle": "Delete booking?",
     "deleteText": "{number} and all its lines will be removed. This cannot be undone.",
     "statusChanged": "Status changed",
-    "searchPlaceholder": "Search by number, tourist, phone or notes…",
+    "searchPlaceholder": "Search by number, tourist, driver, referrer, hotel or note…",
     "number": "Number",
     "dates": "Dates",
     "items": "Lines",
@@ -1425,7 +1425,10 @@
     "enteredBy": "Entered by",
     "lineNotes": "Line notes",
     "voucherOptions": "What should the voucher show?",
-    "voucherOptionsHint": "Your choice is remembered in this browser. Notes may hold internal information; read them before showing them."
+    "voucherOptionsHint": "Your choice is remembered in this browser. Notes may hold internal information; read them before showing them.",
+    "commissionIncluded": "commission: {amount}",
+    "showCurrency": "Show only {currency} bookings",
+    "showAllCurrencies": "Show all currencies"
   },
   "transactions": {
     "subtitle": "What the office earns and what it spends",
