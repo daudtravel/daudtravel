@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -22,6 +21,7 @@ import {
   ListDriversQueryDto,
   UpdateDriverDto,
 } from './dto/drivers.dto';
+import { assertNotInUse } from '@/common/utils/in-use.util';
 import { tipsOfYear, tipYears } from './driver-tips';
 
 const MODULE = PermissionModule.DRIVERS;
@@ -626,18 +626,14 @@ export class DriversService {
   async remove(user: AuthUser, id: string) {
     const driver = await this.loadForAction(user, id, 'delete');
 
-    const [vehicles, transferOrders] = await Promise.all([
-      this.prisma.vehicle.count({ where: { driverId: id } }),
-      this.prisma.transferPaymentOrder.count({ where: { driverId: id } }),
-    ]);
-
-    // Deleting would silently detach these; the UI offers "deactivate" instead.
-    if (vehicles > 0 || transferOrders > 0) {
-      throw new ConflictException({
-        message: 'IN_USE',
-        counts: { vehicles, transferOrders },
-      });
-    }
+    const [vehicles, transferOrders, bookings, transactions] =
+      await Promise.all([
+        this.prisma.vehicle.count({ where: { driverId: id } }),
+        this.prisma.transferPaymentOrder.count({ where: { driverId: id } }),
+        this.prisma.bookingItem.count({ where: { driverId: id } }),
+        this.prisma.transaction.count({ where: { driverId: id } }),
+      ]);
+    assertNotInUse({ vehicles, transferOrders, bookings, transactions });
 
     await this.prisma.driver.delete({ where: { id } });
 

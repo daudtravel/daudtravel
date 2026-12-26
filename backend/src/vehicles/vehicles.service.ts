@@ -6,6 +6,7 @@ import {
 import { PermissionModule, Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { AccessService } from '@/access/access.service';
+import { assertNotInUse } from '@/common/utils/in-use.util';
 import { FileUploadService } from '@/common/utils/file-upload.util';
 import type { AuthUser } from '@/access/access.types';
 import {
@@ -315,6 +316,12 @@ export class VehiclesService {
       'delete',
       existing.createdById,
     );
+
+    const [bookings, transactions] = await Promise.all([
+      this.prisma.bookingItem.count({ where: { vehicleId: id } }),
+      this.prisma.transaction.count({ where: { vehicleId: id } }),
+    ]);
+    assertNotInUse({ bookings, transactions });
 
     await this.prisma.vehicle.delete({ where: { id } });
     await this.fileUpload.deleteFiles(existing.photos);

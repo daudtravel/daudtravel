@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PermissionModule, Prisma } from '@prisma/client';
+import { assertNotInUse } from '@/common/utils/in-use.util';
 import { PrismaService } from '@/prisma/prisma.service';
 import { AccessService } from '@/access/access.service';
 import type { AuthUser } from '@/access/access.types';
@@ -187,6 +188,14 @@ export class PartnersService {
       'delete',
       existing.createdById,
     );
+    const [bookings, commissions, drivers, transactions] = await Promise.all([
+      this.prisma.booking.count({ where: { referrerId: id } }),
+      this.prisma.bookingCommission.count({ where: { partnerId: id } }),
+      this.prisma.driver.count({ where: { referrerId: id } }),
+      this.prisma.transaction.count({ where: { partnerId: id } }),
+    ]);
+    assertNotInUse({ bookings, commissions, drivers, transactions });
+
     await this.prisma.partner.delete({ where: { id } });
   }
 }

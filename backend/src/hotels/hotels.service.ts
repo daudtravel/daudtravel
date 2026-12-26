@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PermissionModule, Prisma } from '@prisma/client';
+import { assertNotInUse } from '@/common/utils/in-use.util';
 import { PrismaService } from '@/prisma/prisma.service';
 import { AccessService } from '@/access/access.service';
 import type { AuthUser } from '@/access/access.types';
@@ -457,6 +458,12 @@ export class HotelsService {
       'delete',
       existing.createdById,
     );
+
+    const [bookings, transactions] = await Promise.all([
+      this.prisma.bookingItem.count({ where: { hotelId: id } }),
+      this.prisma.transaction.count({ where: { hotelId: id } }),
+    ]);
+    assertNotInUse({ bookings, transactions });
 
     // Contacts are removed with the hotel (cascade).
     await this.prisma.hotel.delete({ where: { id } });
