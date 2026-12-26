@@ -55,6 +55,7 @@ export interface BookingItem {
   driverId: string | null;
   vehicleId: string | null;
   serviceDate: string | null;
+  endDate: string | null;
   salePrice: number;
   costPrice: number;
   profit: number;
@@ -157,6 +158,7 @@ export interface BookingItemPayload {
   driverId?: string | null;
   vehicleId?: string | null;
   serviceDate?: string | null;
+  endDate?: string | null;
   salePrice?: number | null;
   costPrice?: number | null;
   supplierPaid?: boolean;

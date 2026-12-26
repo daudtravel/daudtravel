@@ -1428,7 +1428,9 @@
     "voucherOptionsHint": "Выбор запоминается в этом браузере. В примечаниях может быть внутренняя информация: прочтите их перед показом.",
     "commissionIncluded": "комиссия: {amount}",
     "showCurrency": "Показать только бронирования в {currency}",
-    "showAllCurrencies": "Показать все валюты"
+    "showAllCurrencies": "Показать все валюты",
+    "nightCount": "{count, plural, one {# ночь} few {# ночи} many {# ночей} other {# ночи}}",
+    "dayCount": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}"
   },
   "transactions": {
     "subtitle": "Что офис зарабатывает и на что тратит",
@@ -1602,7 +1604,8 @@
       "CHECK_IN": "Заезд",
       "CHECK_OUT": "Выезд",
       "TOUR_ORDER": "Заказ тура",
-      "TRANSFER_ORDER": "Заказ трансфера"
+      "TRANSFER_ORDER": "Заказ трансфера",
+      "SERVICE_END": "Конец услуги"
     }
   }
 }

@@ -14,6 +14,7 @@ export const CALENDAR_EVENT_TYPES = [
   "BOOKING_START",
   "BOOKING_END",
   "SERVICE",
+  "SERVICE_END",
   "CHECK_IN",
   "CHECK_OUT",
   "TOUR_ORDER",

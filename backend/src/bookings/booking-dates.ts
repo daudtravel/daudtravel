@@ -11,15 +11,25 @@ export function assertBookingDates(
   }
 }
 
-/** The same rule for the stay on every line that has both dates. */
+/** The same rule for the stay or the service on every line with both dates. */
 export function assertItemDates(
-  items: { checkIn?: string | null; checkOut?: string | null }[],
+  items: {
+    checkIn?: string | null;
+    checkOut?: string | null;
+    serviceDate?: string | null;
+    endDate?: string | null;
+  }[],
 ) {
   for (const item of items) {
     const checkIn = parseOptionalDateOnly(item.checkIn, 'checkIn');
     const checkOut = parseOptionalDateOnly(item.checkOut, 'checkOut');
     if (checkIn && checkOut && checkOut < checkIn) {
       throw new BadRequestException('CHECK_OUT_BEFORE_CHECK_IN');
+    }
+    const from = parseOptionalDateOnly(item.serviceDate, 'serviceDate');
+    const to = parseOptionalDateOnly(item.endDate, 'endDate');
+    if (from && to && to < from) {
+      throw new BadRequestException('INVALID_DATE_RANGE');
     }
   }
 }

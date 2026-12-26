@@ -18,6 +18,7 @@ import SelectField from "@/src/components/admin/form/SelectField";
 import { adminInputClass } from "@/src/components/admin/form/FormFields";
 import { useBooking, useSaveBooking } from "@/src/hooks/admin/useBookings";
 import { bookingsApi } from "@/src/services/admin/bookings.service";
+import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { usePartnerOptions } from "@/src/hooks/admin/usePartners";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
 import { useUsersLookup } from "@/src/hooks/admin/useAccess";
@@ -122,6 +123,7 @@ export default function BookingFormView({ id }: { id?: string }) {
   const errorMessage = useApiErrorMessage();
   const { can, canAll } = usePermissions();
   const saveBooking = useSaveBooking();
+  const duration = useDurationLabel();
 
   const editing = !!id;
   const { data: booking, isLoading } = useBooking(id ?? "", editing);
@@ -195,6 +197,7 @@ export default function BookingFormView({ id }: { id?: string }) {
         driverId: item.driverId,
         vehicleId: item.vehicleId,
         serviceDate: item.serviceDate,
+        endDate: item.endDate,
         salePrice: item.salePrice,
         costPrice: item.costPrice,
         supplierPaid: item.supplierPaid,
@@ -391,6 +394,17 @@ export default function BookingFormView({ id }: { id?: string }) {
       return;
     }
 
+    const badService = items.find(
+      (item) =>
+        item.serviceDate && item.endDate && item.endDate < item.serviceDate
+    );
+    if (badService) {
+      toast.error(
+        `${badService.title.trim()}: ${t("errors.INVALID_DATE_RANGE")}`
+      );
+      return;
+    }
+
     try {
       const saved = await saveBooking.mutateAsync({
         id,
@@ -566,6 +580,11 @@ export default function BookingFormView({ id }: { id?: string }) {
               onChange={(e) => set("endDate", e.target.value)}
               className={adminInputClass}
             />
+            {form.endDate && (
+              <span className="mt-1 block text-xs text-gray-500">
+                {duration(form.startDate, form.endDate)}
+              </span>
+            )}
           </Field>
           {isPackage && (
             <div className="sm:col-span-2 lg:col-span-3">

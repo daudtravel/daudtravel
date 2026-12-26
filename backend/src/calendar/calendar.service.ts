@@ -21,6 +21,7 @@ export type CalendarEventType =
   | 'BOOKING_START'
   | 'BOOKING_END'
   | 'SERVICE'
+  | 'SERVICE_END'
   | 'CHECK_IN'
   | 'CHECK_OUT'
   | 'TOUR_ORDER'
@@ -143,6 +144,7 @@ export class CalendarService {
                     some: {
                       OR: [
                         { serviceDate: { gte: from, lt: nextDay } },
+                        { endDate: { gte: from, lt: nextDay } },
                         { checkIn: { gte: from, lt: nextDay } },
                         { checkOut: { gte: from, lt: nextDay } },
                       ],
@@ -165,6 +167,7 @@ export class CalendarService {
               id: true,
               title: true,
               serviceDate: true,
+              endDate: true,
               checkIn: true,
               checkOut: true,
               hotel: { select: { name: true } },
@@ -209,6 +212,22 @@ export class CalendarService {
               id: `item-service-${item.id}`,
               type: 'SERVICE',
               date: formatDateOnly(item.serviceDate)!,
+              time: null,
+              title: item.title,
+              subtitle: label,
+              bookingId: booking.id,
+              bookingNumber: booking.number,
+            });
+          }
+          // A one-day service is already there as its start
+          if (
+            inRange(item.endDate) &&
+            item.endDate?.getTime() !== item.serviceDate?.getTime()
+          ) {
+            events.push({
+              id: `item-end-${item.id}`,
+              type: 'SERVICE_END',
+              date: formatDateOnly(item.endDate)!,
               time: null,
               title: item.title,
               subtitle: label,

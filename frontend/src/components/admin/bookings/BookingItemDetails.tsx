@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { BedDouble, Building2, Car, User } from "lucide-react";
+import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { useRoomTypeLabel } from "@/src/hooks/useRoomTypeLabel";
 import { formatDateOnly, fullName } from "@/src/utlis/admin/format";
 import type { BookingItem } from "@/src/types/admin/bookings.types";
@@ -14,6 +15,14 @@ export default function BookingItemDetails({ item }: { item: BookingItem }) {
   const t = useTranslations("admin");
   const locale = useLocale();
   const roomTypeLabel = useRoomTypeLabel();
+  const duration = useDurationLabel();
+  const nights = duration(item.checkIn, item.checkOut, "nights");
+  // A tour has nights too; a car or an insurance is counted in days
+  const serviceLength = duration(
+    item.serviceDate,
+    item.endDate,
+    item.type === "TOUR" ? undefined : "days"
+  );
 
   return (
     <>
@@ -42,6 +51,7 @@ export default function BookingItemDetails({ item }: { item: BookingItem }) {
         <p>
           {formatDateOnly(item.checkIn, locale)} →{" "}
           {formatDateOnly(item.checkOut, locale)}
+          {nights && ` · ${nights}`}
         </p>
       )}
       {item.driver && (
@@ -57,7 +67,13 @@ export default function BookingItemDetails({ item }: { item: BookingItem }) {
           {item.vehicle.year ? ` · ${item.vehicle.year}` : ""}
         </p>
       )}
-      {item.serviceDate && <p>{formatDateOnly(item.serviceDate, locale)}</p>}
+      {(item.serviceDate || item.endDate) && (
+        <p>
+          {formatDateOnly(item.serviceDate, locale)}
+          {item.endDate && ` → ${formatDateOnly(item.endDate, locale)}`}
+          {item.endDate && serviceLength && ` · ${serviceLength}`}
+        </p>
+      )}
     </>
   );
 }

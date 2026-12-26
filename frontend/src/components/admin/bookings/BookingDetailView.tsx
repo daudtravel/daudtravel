@@ -30,6 +30,7 @@ import {
   useDeleteBooking,
   useSupplierPaid,
 } from "@/src/hooks/admin/useBookings";
+import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { usePermissions } from "@/src/components/admin/access/usePermissions";
 import {
   balanceTone,
@@ -90,6 +91,7 @@ export default function BookingDetailView({ id }: { id: string }) {
   const { can } = usePermissions();
 
   const { data: booking, isLoading, isError } = useBooking(id);
+  const duration = useDurationLabel();
   const changeStatus = useBookingStatus();
   const supplierPaid = useSupplierPaid();
   const commissionPaid = useCommissionPaid();
@@ -133,6 +135,7 @@ export default function BookingDetailView({ id }: { id: string }) {
   }
 
   const b: Booking = booking;
+  const stay = duration(b.startDate, b.endDate);
   // A package sold at one price: its lines have a cost but no price or profit
   const costsOnly = b.agreedPrice !== null;
 
@@ -255,6 +258,7 @@ export default function BookingDetailView({ id }: { id: string }) {
             <p className="mt-1 text-sm text-gray-600">
               {formatDateOnly(b.startDate, locale)}
               {b.endDate ? ` — ${formatDateOnly(b.endDate, locale)}` : ""}
+              {stay ? ` · ${stay}` : ""}
               {b.touristCountry ? ` · ${b.touristCountry}` : ""}
             </p>
           </div>

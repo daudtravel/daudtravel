@@ -1428,7 +1428,9 @@
     "voucherOptionsHint": "يُحفظ اختيارك في هذا المتصفح. قد تحتوي الملاحظات على معلومات داخلية؛ اقرأها قبل إظهارها.",
     "commissionIncluded": "العمولة: {amount}",
     "showCurrency": "عرض حجوزات {currency} فقط",
-    "showAllCurrencies": "عرض كل العملات"
+    "showAllCurrencies": "عرض كل العملات",
+    "nightCount": "{count, plural, one {ليلة واحدة} two {ليلتان} few {# ليالٍ} many {# ليلة} other {# ليلة}}",
+    "dayCount": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}"
   },
   "transactions": {
     "subtitle": "ما يكسبه المكتب وما ينفقه",
@@ -1602,7 +1604,8 @@
       "CHECK_IN": "تسجيل الدخول",
       "CHECK_OUT": "المغادرة",
       "TOUR_ORDER": "طلب جولة",
-      "TRANSFER_ORDER": "طلب نقل"
+      "TRANSFER_ORDER": "طلب نقل",
+      "SERVICE_END": "نهاية الخدمة"
     }
   }
 }

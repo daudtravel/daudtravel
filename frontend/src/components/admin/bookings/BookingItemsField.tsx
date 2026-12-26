@@ -21,6 +21,7 @@ import { useHotelOptions } from "@/src/hooks/admin/useHotels";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
 import { useVehicleOptions } from "@/src/hooks/admin/useVehicles";
 import { useAdminTours } from "@/src/hooks/admin/useAdminLists";
+import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { useRoomTypeLabel } from "@/src/hooks/useRoomTypeLabel";
 import { usePermissions } from "@/src/components/admin/access/usePermissions";
 import { fullName, formatNumber } from "@/src/utlis/admin/format";
@@ -256,6 +257,7 @@ export default function BookingItemsField({
   const t = useTranslations("admin");
   const locale = useLocale();
   const { can } = usePermissions();
+  const duration = useDurationLabel();
 
   const hotels = useHotelOptions();
   const drivers = useDriverOptions();
@@ -341,6 +343,50 @@ export default function BookingItemsField({
       />
     </label>
   );
+
+  /** First and last day of a line that isn't a hotel stay. */
+  const serviceDates = (index: number) => {
+    const item = value[index];
+    const length = duration(
+      item.serviceDate,
+      item.endDate,
+      item.type === "TOUR" ? undefined : "days"
+    );
+    return (
+      <>
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+            {t("bookings.serviceDate")}
+          </span>
+          <Input
+            type="date"
+            value={item.serviceDate ?? ""}
+            onChange={(e) =>
+              update(index, { serviceDate: e.target.value || null })
+            }
+            disabled={disabled}
+            className={cn(adminInputClass, "h-10 bg-white")}
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+            {t("bookings.endDate")}
+          </span>
+          <Input
+            type="date"
+            value={item.endDate ?? ""}
+            min={item.serviceDate ?? undefined}
+            onChange={(e) => update(index, { endDate: e.target.value || null })}
+            disabled={disabled}
+            className={cn(adminInputClass, "h-10 bg-white")}
+          />
+          {length && (
+            <span className="mt-1 block text-xs text-gray-500">{length}</span>
+          )}
+        </label>
+      </>
+    );
+  };
 
   return (
     <div className="space-y-3">
@@ -503,6 +549,11 @@ export default function BookingItemsField({
                     disabled={disabled}
                     className={cn(adminInputClass, "h-10 bg-white")}
                   />
+                  {item.checkOut && (
+                    <span className="mt-1 block text-xs text-gray-500">
+                      {duration(item.checkIn, item.checkOut, "nights")}
+                    </span>
+                  )}
                 </label>
               </div>
             )}
@@ -614,20 +665,7 @@ export default function BookingItemsField({
                     </Select>
                   </label>
                 )}
-                <label className="block">
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {t("bookings.serviceDate")}
-                  </span>
-                  <Input
-                    type="date"
-                    value={item.serviceDate ?? ""}
-                    onChange={(e) =>
-                      update(index, { serviceDate: e.target.value || null })
-                    }
-                    disabled={disabled}
-                    className={cn(adminInputClass, "h-10 bg-white")}
-                  />
-                </label>
+                {serviceDates(index)}
               </div>
             )}
 
@@ -635,20 +673,7 @@ export default function BookingItemsField({
               item.type === "SIM_CARD" ||
               item.type === "OTHER") && (
               <div className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <label className="block">
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {t("bookings.serviceDate")}
-                  </span>
-                  <Input
-                    type="date"
-                    value={item.serviceDate ?? ""}
-                    onChange={(e) =>
-                      update(index, { serviceDate: e.target.value || null })
-                    }
-                    disabled={disabled}
-                    className={cn(adminInputClass, "h-10 bg-white")}
-                  />
-                </label>
+                {serviceDates(index)}
               </div>
             )}
 

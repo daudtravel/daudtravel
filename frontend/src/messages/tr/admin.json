@@ -1428,7 +1428,9 @@
     "voucherOptionsHint": "Seçiminiz bu tarayıcıda hatırlanır. Notlarda iç bilgi olabilir; açmadan önce okuyun.",
     "commissionIncluded": "komisyon: {amount}",
     "showCurrency": "Yalnızca {currency} rezervasyonlarını göster",
-    "showAllCurrencies": "Tüm para birimlerini göster"
+    "showAllCurrencies": "Tüm para birimlerini göster",
+    "nightCount": "{count, plural, other {# gece}}",
+    "dayCount": "{count, plural, other {# gün}}"
   },
   "transactions": {
     "subtitle": "Ofisin kazandığı ve harcadığı",
@@ -1602,7 +1604,8 @@
       "CHECK_IN": "Giriş",
       "CHECK_OUT": "Çıkış",
       "TOUR_ORDER": "Tur siparişi",
-      "TRANSFER_ORDER": "Transfer siparişi"
+      "TRANSFER_ORDER": "Transfer siparişi",
+      "SERVICE_END": "Hizmet bitişi"
     }
   }
 }

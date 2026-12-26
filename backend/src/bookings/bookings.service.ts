@@ -93,6 +93,7 @@ const ITEM_SELECT = {
   driverId: true,
   vehicleId: true,
   serviceDate: true,
+  endDate: true,
   salePrice: true,
   costPrice: true,
   supplierPaid: true,
@@ -206,6 +207,7 @@ export class BookingsService {
         checkIn: formatDateOnly(item.checkIn),
         checkOut: formatDateOnly(item.checkOut),
         serviceDate: formatDateOnly(item.serviceDate),
+        endDate: formatDateOnly(item.endDate),
         salePrice: Number(item.salePrice),
         costPrice: Number(item.costPrice),
         profit: Number(
@@ -392,6 +394,7 @@ export class BookingsService {
       driverId: item.driverId ?? null,
       vehicleId: item.vehicleId ?? null,
       serviceDate: parseOptionalDateOnly(item.serviceDate, 'serviceDate'),
+      endDate: parseOptionalDateOnly(item.endDate, 'endDate'),
       salePrice: money(costsOnly ? 0 : (item.salePrice ?? 0)),
       costPrice: money(item.costPrice ?? 0),
       supplierPaid: item.supplierPaid ?? false,

@@ -11,6 +11,7 @@ import PageHeader from "@/src/components/admin/common/PageHeader";
 import HomeScreenPrintHint from "@/src/components/admin/common/HomeScreenPrintHint";
 import Panel from "@/src/components/admin/common/Panel";
 import { useBooking } from "@/src/hooks/admin/useBookings";
+import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import {
   balanceTone,
   PAID_TONE,
@@ -44,6 +45,7 @@ export default function BookingVoucherView({ id }: { id: string }) {
   const t = useTranslations("admin");
   const locale = useLocale();
   const { data: b, isLoading, isError } = useBooking(id);
+  const duration = useDurationLabel();
   const [options, setOptions] = useState(() => parseVoucherOptions(null));
 
   // The last choice made in this browser
@@ -97,6 +99,8 @@ export default function BookingVoucherView({ id }: { id: string }) {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })} ${b.currency}`;
+
+  const stay = duration(b.startDate, b.endDate);
 
   // The client of a package is told one price, never one per hotel or car
   const pricePerLine = b.type !== "PACKAGE";
@@ -212,6 +216,7 @@ export default function BookingVoucherView({ id }: { id: string }) {
             <p className="mt-1 text-sm text-gray-600">
               {formatDateOnly(b.startDate, locale)}
               {b.endDate ? ` — ${formatDateOnly(b.endDate, locale)}` : ""}
+              {stay ? ` · ${stay}` : ""}
               {b.touristCountry ? ` · ${b.touristCountry}` : ""}
             </p>
             {b.paymentMethod && (

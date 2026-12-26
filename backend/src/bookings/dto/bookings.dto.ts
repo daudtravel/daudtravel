@@ -211,6 +211,16 @@ export class BookingItemDto {
   @Matches(DATE_ONLY_REGEX, { message: 'serviceDate must be YYYY-MM-DD' })
   serviceDate?: string | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '2026-07-08',
+    description: 'Last day of the service; hotels use checkOut',
+  })
+  @IsOptional()
+  @Transform(trimToNull)
+  @Matches(DATE_ONLY_REGEX, { message: 'endDate must be YYYY-MM-DD' })
+  endDate?: string | null;
+
   @ApiPropertyOptional({ default: 0, description: 'What the client pays' })
   @IsOptional()
   @Transform(toNullableNumber)

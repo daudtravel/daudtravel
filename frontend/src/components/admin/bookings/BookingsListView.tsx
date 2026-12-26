@@ -25,6 +25,7 @@ import {
   useBookings,
   useDeleteBooking,
 } from "@/src/hooks/admin/useBookings";
+import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { useHotelOptions } from "@/src/hooks/admin/useHotels";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
 import { usePartnerOptions } from "@/src/hooks/admin/usePartners";
@@ -119,6 +120,7 @@ export default function BookingsListView() {
 
   const list = useListQuery({ filters: FILTERS, defaultSortBy: "startDate" });
   const { data, isLoading, isError, refetch } = useBookings(list.params);
+  const duration = useDurationLabel();
   // The totals per currency double as the currency filter, so they are asked
   // for without it: otherwise picking one would make the others disappear
   const summaryParams = useMemo(
@@ -208,6 +210,11 @@ export default function BookingsListView() {
           {row.endDate && (
             <p className="text-xs text-gray-500">
               → {formatDateOnly(row.endDate, locale)}
+            </p>
+          )}
+          {row.endDate && (
+            <p className="text-xs text-gray-500">
+              {duration(row.startDate, row.endDate)}
             </p>
           )}
         </div>

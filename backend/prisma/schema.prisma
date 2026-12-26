@@ -994,6 +994,8 @@ model BookingItem {
   driverId    String?   @map("driver_id")
   vehicleId   String?   @map("vehicle_id")
   serviceDate DateTime? @map("service_date") @db.Date
+  /// Last day of a car, insurance, tour… that takes more than one day.
+  endDate     DateTime? @map("end_date") @db.Date
 
   /// What the client pays us for this line.
   salePrice      Decimal   @default(0) @map("sale_price") @db.Decimal(12, 2)

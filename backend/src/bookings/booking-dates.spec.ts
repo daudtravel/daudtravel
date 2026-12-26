@@ -48,4 +48,18 @@ describe('assertItemDates', () => {
       ]),
     ).not.toThrow();
   });
+
+  it('checks the last day of a service the same way', () => {
+    expect(() =>
+      assertItemDates([{ serviceDate: '2027-01-08', endDate: '2027-01-01' }]),
+    ).toThrow('INVALID_DATE_RANGE');
+    expect(() =>
+      assertItemDates([
+        { serviceDate: '2027-01-01', endDate: '2027-01-08' },
+        { serviceDate: '2027-01-01', endDate: '2027-01-01' },
+        { serviceDate: '2027-01-01' },
+        { endDate: '2027-01-01' },
+      ]),
+    ).not.toThrow();
+  });
 });

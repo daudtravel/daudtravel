@@ -1428,7 +1428,9 @@
     "voucherOptionsHint": "Your choice is remembered in this browser. Notes may hold internal information; read them before showing them.",
     "commissionIncluded": "commission: {amount}",
     "showCurrency": "Show only {currency} bookings",
-    "showAllCurrencies": "Show all currencies"
+    "showAllCurrencies": "Show all currencies",
+    "nightCount": "{count, plural, one {# night} other {# nights}}",
+    "dayCount": "{count, plural, one {# day} other {# days}}"
   },
   "transactions": {
     "subtitle": "What the office earns and what it spends",
@@ -1602,7 +1604,8 @@
       "CHECK_IN": "Check-in",
       "CHECK_OUT": "Check-out",
       "TOUR_ORDER": "Tour order",
-      "TRANSFER_ORDER": "Transfer order"
+      "TRANSFER_ORDER": "Transfer order",
+      "SERVICE_END": "Service ends"
     }
   }
 }

@@ -1428,7 +1428,9 @@
     "voucherOptionsHint": "არჩევანი ამ ბრაუზერში დამახსოვრდება. შენიშვნებში შეიძლება შიდა ინფორმაცია იყოს; ჩართვამდე წაიკითხეთ.",
     "commissionIncluded": "საკომისიო: {amount}",
     "showCurrency": "მხოლოდ {currency} ჯავშნების ჩვენება",
-    "showAllCurrencies": "ყველა ვალუტის ჩვენება"
+    "showAllCurrencies": "ყველა ვალუტის ჩვენება",
+    "nightCount": "{count, plural, other {# ღამე}}",
+    "dayCount": "{count, plural, other {# დღე}}"
   },
   "transactions": {
     "subtitle": "ოფისის შემოსავალი და ხარჯები",
@@ -1602,7 +1604,8 @@
       "CHECK_IN": "შესვლა",
       "CHECK_OUT": "გასვლა",
       "TOUR_ORDER": "ტურის შეკვეთა",
-      "TRANSFER_ORDER": "ტრანსფერის შეკვეთა"
+      "TRANSFER_ORDER": "ტრანსფერის შეკვეთა",
+      "SERVICE_END": "მომსახურების დასასრული"
     }
   }
 }
