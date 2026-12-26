@@ -27,13 +27,23 @@ test("letters, a sign, a second separator and a third decimal are ignored", () =
   assert.equal(type("1a2").value, 12);
   assert.equal(type("-5").value, 5);
   assert.equal(type("1.2.3").value, 1.23);
-  assert.equal(type("9.999").value, 9.99);
+  assert.equal(type("0.999").value, 0.99);
 });
 
-test("ambiguous pasted text is refused instead of misread", () => {
-  assert.equal(parseDecimal("1,200"), undefined);
-  assert.equal(parseDecimal("1,200.50"), undefined);
-  assert.equal(parseDecimal("1 200"), 1200);
+test("three digits after a separator are thousands, typed or pasted", () => {
+  for (const text of ["1,200.50", "1.200,50", "1 200,50"]) {
+    assert.equal(parseDecimal(text), 1200.5);
+    assert.equal(type(text).value, 1200.5);
+  }
+  assert.deepEqual(type("1,200"), { value: 1200, shown: "1,200" });
+  assert.equal(parseDecimal("1.234.567"), 1234567);
+  assert.equal(type("12,000.").value, 12000);
+});
+
+test("text that fits no way of writing a number is refused", () => {
+  assert.equal(parseDecimal("1,200,50"), undefined);
+  assert.equal(parseDecimal("0,200"), undefined);
+  assert.equal(parseDecimal("1,2005"), undefined);
 });
 
 test("an empty box is null, not zero", () => {

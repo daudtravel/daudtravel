@@ -4,11 +4,21 @@
  * - `undefined`: not a number the box accepts, so the keystroke is ignored
  * - `null`: nothing entered yet ("" or a lone separator)
  *
- * A comma works like a point. At most 2 decimals, which is what the API
- * takes; this also stops "1,200" from silently becoming 1.2.
+ * A comma works like a point. There are at most 2 decimals (what the API
+ * takes), so three digits after a separator can only be thousands: "1,200",
+ * "1.200,50" and "1,200.50" mean what whoever typed them meant.
  */
 export function parseDecimal(text: string): number | null | undefined {
-  const normalized = text.replace(/\s/g, "").replace(",", ".");
+  const compact = text.replace(/\s/g, "");
+  const grouped = /^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)([.,]\d{0,2})?$/.exec(
+    compact
+  );
+  if (grouped && grouped[3]?.[0] !== grouped[2]) {
+    return Number(
+      grouped[1].replace(/[.,]/g, "") + (grouped[3] ?? "").replace(",", ".")
+    );
+  }
+  const normalized = compact.replace(",", ".");
   if (!/^\d*\.?\d{0,2}$/.test(normalized)) return undefined;
   if (normalized === "" || normalized === ".") return null;
   return Number(normalized);
