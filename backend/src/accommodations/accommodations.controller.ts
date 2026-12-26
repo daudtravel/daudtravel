@@ -129,13 +129,24 @@ export class AccommodationsController {
     return { data: await this.accommodationsService.getListingOptions(user) };
   }
 
+  @Get('admin/:id')
+  @UseGuards(AuthGuard)
+  @RequirePermission(PermissionModule.WEBSITE, 'view')
+  @ApiOperation({ summary: 'Get any accommodation, to edit it' })
+  async findOneAdmin(@Param('id') id: string) {
+    return { data: await this.accommodationsService.findOneAdmin(id) };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get accommodation by ID' })
   @ApiQuery({ name: 'locale', required: false, type: String })
   @ApiResponse({ status: 200, description: 'Accommodation retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Accommodation not found' })
   async findOne(@Param('id') id: string, @Query('locale') locale?: string) {
-    const accommodation = await this.accommodationsService.findOne(id, locale);
+    const accommodation = await this.accommodationsService.findPublic(
+      id,
+      locale,
+    );
     return {
       message: 'Accommodation retrieved successfully',
       data: accommodation,

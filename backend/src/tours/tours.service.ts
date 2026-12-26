@@ -130,6 +130,17 @@ export class ToursService {
     });
   }
 
+  /** The website's view: a hidden tour doesn't exist there. */
+  async findPublic(id: string, locale?: string) {
+    const published = await this.prisma.tour.count({
+      where: { id, isPublic: true },
+    });
+    if (!published) {
+      throw new NotFoundException(`Tour with ID ${id} not found`);
+    }
+    return this.findOne(id, locale) as Promise<unknown>;
+  }
+
   async findOne(id: string, locale?: string) {
     const tour = await this.prisma.tour.findUnique({
       where: { id },

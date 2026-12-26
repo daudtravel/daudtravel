@@ -198,9 +198,22 @@ export class AccommodationsService {
     };
   }
 
-  async findOne(id: string, locale?: string) {
+  /** Any listing, hidden ones too, with every language: for editing. */
+  async findOneAdmin(id: string) {
     const item = await this.prisma.accommodation.findUnique({
       where: { id },
+      include: this.DEFAULT_INCLUDE,
+    });
+    if (!item) {
+      throw new NotFoundException(`Accommodation with ID ${id} not found`);
+    }
+    return item;
+  }
+
+  /** The website's view: a hidden listing doesn't exist there. */
+  async findPublic(id: string, locale?: string) {
+    const item = await this.prisma.accommodation.findFirst({
+      where: { id, isPublic: true },
       include: this.PUBLIC_INCLUDE,
     });
 

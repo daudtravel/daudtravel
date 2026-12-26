@@ -179,8 +179,17 @@ export class ToursController {
     return { data: await this.toursService.options() };
   }
 
+  @Get('admin/:id')
+  @UseGuards(AuthGuard)
+  @RequirePermission(PermissionModule.WEBSITE, 'view')
+  @ApiOperation({ summary: 'Get any tour, hidden ones too, to edit it' })
+  async findOneAdmin(@Param('id') id: string) {
+    const tour: unknown = await this.toursService.findOne(id);
+    return { data: tour };
+  }
+
   @Get(':id')
-  @ApiOperation({ summary: 'Get tour by ID' })
+  @ApiOperation({ summary: 'Get a published tour by ID' })
   @ApiQuery({
     name: 'locale',
     required: false,
@@ -190,7 +199,7 @@ export class ToursController {
   @ApiResponse({ status: 200, description: 'Tour retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Tour not found' })
   async findOne(@Param('id') id: string, @Query('locale') locale?: string) {
-    const tour = await this.toursService.findOne(id, locale);
+    const tour = await this.toursService.findPublic(id, locale);
     return {
       message: 'Tour retrieved successfully',
       data: tour,
