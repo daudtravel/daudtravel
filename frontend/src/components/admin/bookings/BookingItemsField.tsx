@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/src/components/ui/select";
+import DecimalInput from "@/src/components/admin/form/DecimalInput";
 import { adminInputClass } from "@/src/components/admin/form/FormFields";
 import { useHotelOptions } from "@/src/hooks/admin/useHotels";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
@@ -330,15 +331,9 @@ export default function BookingItemsField({
       <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
         {label} ({currency})
       </span>
-      <Input
-        value={value[index][field] ?? ""}
-        onChange={(e) => {
-          const raw = e.target.value.replace(",", ".");
-          update(index, {
-            [field]: raw.trim() === "" ? null : Number(raw),
-          } as Partial<BookingItemPayload>);
-        }}
-        inputMode="decimal"
+      <DecimalInput
+        value={value[index][field]}
+        onChange={(amount) => update(index, { [field]: amount })}
         disabled={disabled}
         className={cn(adminInputClass, "h-10 text-end tabular-nums")}
       />

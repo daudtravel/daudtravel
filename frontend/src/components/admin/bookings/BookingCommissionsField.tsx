@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/src/components/ui/select";
+import DecimalInput from "@/src/components/admin/form/DecimalInput";
 import { adminInputClass } from "@/src/components/admin/form/FormFields";
 import { usePartnerOptions } from "@/src/hooks/admin/usePartners";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
@@ -184,16 +185,14 @@ export default function BookingCommissionsField({
               <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
                 {t("bookings.rate")}
               </span>
-              <Input
-                value={commission.rate ?? ""}
-                onChange={(e) => {
-                  const raw = e.target.value.replace(",", ".");
+              <DecimalInput
+                value={commission.rate}
+                onChange={(rate) =>
                   update(index, {
-                    rate: raw.trim() === "" ? null : Number(raw),
-                    ...(raw.trim() !== "" ? { amount: null } : {}),
-                  });
-                }}
-                inputMode="decimal"
+                    rate,
+                    ...(rate !== null ? { amount: null } : {}),
+                  })
+                }
                 placeholder="%"
                 disabled={disabled}
                 className={cn(adminInputClass, "h-10 text-end tabular-nums")}
@@ -204,28 +203,25 @@ export default function BookingCommissionsField({
               <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
                 {t("common.amount")}
               </span>
-              <Input
-                value={
-                  commission.rate !== null && commission.rate !== undefined
-                    ? formatNumber(amounts[index] ?? 0, locale, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })
-                    : (commission.amount ?? "")
-                }
-                onChange={(e) => {
-                  const raw = e.target.value.replace(",", ".");
-                  update(index, {
-                    amount: raw.trim() === "" ? null : Number(raw),
-                  });
-                }}
-                inputMode="decimal"
-                disabled={
-                  disabled ||
-                  (commission.rate !== null && commission.rate !== undefined)
-                }
-                className={cn(adminInputClass, "h-10 text-end tabular-nums")}
-              />
+              {commission.rate !== null && commission.rate !== undefined ? (
+                // Follows from the rate
+                <Input
+                  value={formatNumber(amounts[index] ?? 0, locale, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                  readOnly
+                  disabled
+                  className={cn(adminInputClass, "h-10 text-end tabular-nums")}
+                />
+              ) : (
+                <DecimalInput
+                  value={commission.amount}
+                  onChange={(amount) => update(index, { amount })}
+                  disabled={disabled}
+                  className={cn(adminInputClass, "h-10 text-end tabular-nums")}
+                />
+              )}
             </label>
 
             <div className="flex items-end">
