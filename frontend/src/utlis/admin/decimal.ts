@@ -10,9 +10,8 @@
  */
 export function parseDecimal(text: string): number | null | undefined {
   const compact = text.replace(/\s/g, "");
-  const grouped = /^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)([.,]\d{0,2})?$/.exec(
-    compact
-  );
+  const grouped =
+    /^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)([.,]\d{0,2})?$/.exec(compact);
   if (grouped && grouped[3]?.[0] !== grouped[2]) {
     return Number(
       grouped[1].replace(/[.,]/g, "") + (grouped[3] ?? "").replace(",", ".")
@@ -34,5 +33,7 @@ export function decimalText(
 ): string {
   const current = value ?? null;
   if (draft !== null && parseDecimal(draft) === current) return draft;
+  // An emptied box over a 0: typing next to the 0 would turn 321 into 3210
+  if (draft === "" && current === 0) return "";
   return current === null ? "" : String(current);
 }

@@ -56,4 +56,7 @@ test("a value set from outside replaces the typed text", () => {
   assert.equal(decimalText("12.", 80), "80");
   assert.equal(decimalText("12.", null), "");
   assert.equal(decimalText(null, 12.5), "12.5");
+  assert.equal(decimalText(null, 0), "0");
+  assert.equal(decimalText("", 0), "");
+  assert.equal(decimalText("", 80), "80");
 });

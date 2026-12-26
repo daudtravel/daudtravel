@@ -12,6 +12,7 @@ export default function DecimalInput({
   value,
   onChange,
   onBlur,
+  onFocus,
   ...props
 }: Omit<InputProps, "value" | "onChange" | "type" | "inputMode"> & {
   value: number | null | undefined;
@@ -29,6 +30,11 @@ export default function DecimalInput({
         if (parsed === undefined) return;
         setDraft(e.target.value);
         onChange(parsed);
+      }}
+      onFocus={(e) => {
+        // A 0 makes room for the new amount and is back on blur
+        if (value === 0) setDraft("");
+        onFocus?.(e);
       }}
       onBlur={(e) => {
         setDraft(null);
