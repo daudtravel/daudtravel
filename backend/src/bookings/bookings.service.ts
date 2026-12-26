@@ -30,7 +30,7 @@ import {
 } from '@/common/utils/date-only.util';
 import { normalizeRoomTypeValue } from '@/common/utils/room-types.util';
 import { assertBookingDates, assertItemDates } from './booking-dates';
-import { computeTotals, money } from './booking-totals';
+import { agreedPriceFor, computeTotals, money } from './booking-totals';
 import {
   BOOKING_SORT_FIELDS,
   BookingCommissionDto,
@@ -139,6 +139,7 @@ const BOOKING_SELECT = {
   endDate: true,
   currency: true,
   fxRate: true,
+  agreedPrice: true,
   totalPrice: true,
   totalCost: true,
   totalCommission: true,
@@ -192,6 +193,7 @@ export class BookingsService {
       startDate: formatDateOnly(row.startDate),
       endDate: formatDateOnly(row.endDate),
       fxRate: Number(row.fxRate),
+      agreedPrice: row.agreedPrice !== null ? Number(row.agreedPrice) : null,
       totalPrice: Number(row.totalPrice),
       totalCost: Number(row.totalCost),
       totalCommission: Number(row.totalCommission),
@@ -376,7 +378,8 @@ export class BookingsService {
     }
   }
 
-  private itemData(item: BookingItemDto, index: number) {
+  /** `costsOnly`: a package with one agreed price has no price per line. */
+  private itemData(item: BookingItemDto, index: number, costsOnly: boolean) {
     return {
       type: item.type,
       title: item.title,
@@ -389,7 +392,7 @@ export class BookingsService {
       driverId: item.driverId ?? null,
       vehicleId: item.vehicleId ?? null,
       serviceDate: parseOptionalDateOnly(item.serviceDate, 'serviceDate'),
-      salePrice: money(item.salePrice ?? 0),
+      salePrice: money(costsOnly ? 0 : (item.salePrice ?? 0)),
       costPrice: money(item.costPrice ?? 0),
       supplierPaid: item.supplierPaid ?? false,
       supplierPaidAt: item.supplierPaid ? new Date() : null,
@@ -583,6 +586,7 @@ export class BookingsService {
 
     const currency = dto.currency ?? Currency.GEL;
     const fxRate = await this.currency.getRate(currency, startDate);
+    const agreedPrice = agreedPriceFor(dto.type, dto.agreedPrice);
     const totals = computeTotals(
       items.map((item) => ({
         driverId: item.driverId,
@@ -590,6 +594,7 @@ export class BookingsService {
         costPrice: item.costPrice ?? 0,
       })),
       commissions,
+      agreedPrice,
     );
     const names = await this.recipientNames(commissions);
     const paidAmount = money(dto.paidAmount ?? 0);
@@ -608,6 +613,7 @@ export class BookingsService {
         endDate,
         currency,
         fxRate,
+        agreedPrice,
         totalPrice: totals.totalPrice,
         totalCost: totals.totalCost,
         totalCommission: totals.totalCommission,
@@ -625,7 +631,9 @@ export class BookingsService {
           dto.createdById,
         ),
         items: {
-          create: items.map((item, index) => this.itemData(item, index)),
+          create: items.map((item, index) =>
+            this.itemData(item, index, agreedPrice !== null),
+          ),
         },
         commissions: {
           create: commissions.map((commission, index) => ({
@@ -663,6 +671,7 @@ export class BookingsService {
         currency: true,
         startDate: true,
         endDate: true,
+        agreedPrice: true,
         paidAmount: true,
         tourOrderId: true,
         transferOrderId: true,
@@ -723,6 +732,11 @@ export class BookingsService {
         ? await this.currency.getRate(currency, startDate)
         : undefined;
 
+    const agreedPrice = agreedPriceFor(
+      type,
+      dto.agreedPrice !== undefined ? dto.agreedPrice : existing.agreedPrice,
+    );
+
     const names = commissions
       ? await this.recipientNames(commissions)
       : new Map<string, string>();
@@ -739,7 +753,7 @@ export class BookingsService {
           },
         });
         for (const [index, item] of items.entries()) {
-          const data = this.itemData(item, index);
+          const data = this.itemData(item, index, agreedPrice !== null);
           if (item.id) {
             // Keep the moment the supplier was paid if it did not change
             const current = await tx.bookingItem.findFirst({
@@ -760,6 +774,14 @@ export class BookingsService {
             await tx.bookingItem.create({ data: { ...data, bookingId: id } });
           }
         }
+      }
+
+      // Lines that were not sent may still hold prices from before the switch
+      if (agreedPrice !== null && !items) {
+        await tx.bookingItem.updateMany({
+          where: { bookingId: id },
+          data: { salePrice: 0 },
+        });
       }
 
       const finalItems = await tx.bookingItem.findMany({
@@ -809,7 +831,7 @@ export class BookingsService {
             note: row.note,
           }));
 
-      const totals = computeTotals(finalItems, finalCommissions);
+      const totals = computeTotals(finalItems, finalCommissions, agreedPrice);
 
       for (const [index, commission] of finalCommissions.entries()) {
         const data = {
@@ -880,6 +902,7 @@ export class BookingsService {
           ...(endDate !== undefined && { endDate }),
           currency,
           ...(fxRate && { fxRate }),
+          agreedPrice,
           totalPrice: totals.totalPrice,
           totalCost: totals.totalCost,
           totalCommission: totals.totalCommission,

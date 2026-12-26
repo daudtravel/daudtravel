@@ -79,6 +79,7 @@ export class FinanceService {
             startDate: true,
             currency: true,
             fxRate: true,
+            agreedPrice: true,
             totalPrice: true,
             totalCost: true,
             totalCommission: true,
@@ -304,7 +305,11 @@ export class FinanceService {
     >();
     const byItemType = new Map<
       string,
-      { revenue: Prisma.Decimal; cost: Prisma.Decimal }
+      {
+        revenue: Prisma.Decimal;
+        cost: Prisma.Decimal;
+        packageCost: Prisma.Decimal;
+      }
     >();
     const perVehicle = new Map<
       string,
@@ -312,12 +317,18 @@ export class FinanceService {
         label: string;
         revenue: Prisma.Decimal;
         cost: Prisma.Decimal;
+        packageCost: Prisma.Decimal;
         expenses: Prisma.Decimal;
       }
     >();
     const hotels = new Map<
       string,
-      { name: string; revenue: Prisma.Decimal; cost: Prisma.Decimal }
+      {
+        name: string;
+        revenue: Prisma.Decimal;
+        cost: Prisma.Decimal;
+        packageCost: Prisma.Decimal;
+      }
     >();
     const drivers = new Map<
       string,
@@ -375,6 +386,22 @@ export class FinanceService {
         .sub(booking.totalCommission);
       byCurrency.set(booking.currency, original);
 
+      // A package sold at one price earns in a row of its own. Its lines only
+      // report their cost, apart from what was sold line by line; otherwise
+      // every hotel and car inside a package would look like a loss.
+      const costsOnly = booking.agreedPrice !== null;
+      const costField = costsOnly ? 'packageCost' : 'cost';
+      if (costsOnly) {
+        const row = byItemType.get(BookingType.PACKAGE) ?? {
+          revenue: ZERO,
+          cost: ZERO,
+          packageCost: ZERO,
+        };
+        row.revenue = row.revenue.add(price);
+        row.cost = row.cost.add(cost);
+        byItemType.set(BookingType.PACKAGE, row);
+      }
+
       for (const item of booking.items) {
         const sale = new Prisma.Decimal(item.salePrice).mul(rate);
         const itemCost = new Prisma.Decimal(item.costPrice).mul(rate);
@@ -382,9 +409,10 @@ export class FinanceService {
         const itemRow = byItemType.get(item.type) ?? {
           revenue: ZERO,
           cost: ZERO,
+          packageCost: ZERO,
         };
-        itemRow.revenue = itemRow.revenue.add(sale);
-        itemRow.cost = itemRow.cost.add(itemCost);
+        if (!costsOnly) itemRow.revenue = itemRow.revenue.add(sale);
+        itemRow[costField] = itemRow[costField].add(itemCost);
         byItemType.set(item.type, itemRow);
 
         if (item.vehicle) {
@@ -392,10 +420,11 @@ export class FinanceService {
             label: `${item.vehicle.brand} ${item.vehicle.model}`,
             revenue: ZERO,
             cost: ZERO,
+            packageCost: ZERO,
             expenses: ZERO,
           };
-          row.revenue = row.revenue.add(sale);
-          row.cost = row.cost.add(itemCost);
+          if (!costsOnly) row.revenue = row.revenue.add(sale);
+          row[costField] = row[costField].add(itemCost);
           perVehicle.set(item.vehicle.id, row);
         }
 
@@ -404,9 +433,10 @@ export class FinanceService {
             name: item.hotel.name,
             revenue: ZERO,
             cost: ZERO,
+            packageCost: ZERO,
           };
-          row.revenue = row.revenue.add(sale);
-          row.cost = row.cost.add(itemCost);
+          if (!costsOnly) row.revenue = row.revenue.add(sale);
+          row[costField] = row[costField].add(itemCost);
           hotels.set(item.hotel.id, row);
         }
 
@@ -462,6 +492,7 @@ export class FinanceService {
             label: `${transaction.vehicle.brand} ${transaction.vehicle.model}`,
             revenue: ZERO,
             cost: ZERO,
+            packageCost: ZERO,
             expenses: ZERO,
           };
           row.expenses = row.expenses.add(amount);
@@ -526,6 +557,7 @@ export class FinanceService {
           type,
           revenue: toDisplay(row.revenue),
           cost: toDisplay(row.cost),
+          packageCost: toDisplay(row.packageCost),
           profit: toDisplay(row.revenue.sub(row.cost)),
         }))
         .sort((a, b) => b.profit - a.profit),
@@ -535,6 +567,7 @@ export class FinanceService {
           label: row.label,
           revenue: toDisplay(row.revenue),
           cost: toDisplay(row.cost),
+          packageCost: toDisplay(row.packageCost),
           expenses: toDisplay(row.expenses),
           net: toDisplay(row.revenue.sub(row.cost).sub(row.expenses)),
         }))
@@ -545,6 +578,7 @@ export class FinanceService {
           name: row.name,
           revenue: toDisplay(row.revenue),
           cost: toDisplay(row.cost),
+          packageCost: toDisplay(row.packageCost),
           commission: toDisplay(row.revenue.sub(row.cost)),
         }))
         .sort((a, b) => b.commission - a.commission),
@@ -584,6 +618,7 @@ export class FinanceService {
         startDate: true,
         currency: true,
         fxRate: true,
+        agreedPrice: true,
         totalPrice: true,
         totalCost: true,
         totalCommission: true,

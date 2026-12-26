@@ -1412,7 +1412,11 @@
     "roomTypeAtHotel": "في هذا الفندق",
     "roomTypeOther": "أنواع أخرى",
     "roomTypeCustom": "غير ذلك…",
-    "roomTypeCustomPlaceholder": "اكتب نوع الغرفة"
+    "roomTypeCustomPlaceholder": "اكتب نوع الغرفة",
+    "agreedPrice": "السعر المتفق عليه",
+    "agreedPriceHint": "سعر واحد للباقة كاملة، ويُحسب منه المتبقي والربح.",
+    "agreedPriceConverted": "حُفظت هذه الباقة بسعر لكل بند. أصبح مجموعها هو السعر الموحد، والمبلغ لم يتغير.",
+    "packageFormHint": "أدخل السعر الموحد للباقة وتكلفة كل بند علينا."
   },
   "transactions": {
     "subtitle": "ما يكسبه المكتب وما ينفقه",
@@ -1493,7 +1497,9 @@
     "unpaid": "غير مدفوع {amount}",
     "byCurrency": "حسب العملة",
     "byCurrencyHint": "مبالغ الحجوزات بعملتها الأصلية",
-    "rateNote": "التحويل بسعر اليوم: 1 {currency} = {rate} GEL"
+    "rateNote": "التحويل بسعر اليوم: 1 {currency} = {rate} GEL",
+    "packageCost": "التكلفة ضمن الباقات: {amount}",
+    "packageCostHint": "إيراد الباقات ذات السعر الموحد يظهر في صف «الباقة»؛ أما الفنادق والمركبات فتظهر تكلفتها فقط."
   },
   "catalog": {
     "subtitle": "الأسعار التي تعرضها وما تكلفنا",

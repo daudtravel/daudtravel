@@ -59,6 +59,9 @@ export default function BookingVoucherView({ id }: { id: string }) {
       maximumFractionDigits: 2,
     })} ${b.currency}`;
 
+  // The client of a package is told one price, never one per hotel or car
+  const pricePerLine = b.type !== "PACKAGE";
+
   const amounts = [
     { key: "totalPrice", amount: b.totalPrice, tone: "text-gray-900" },
     { key: "paidAmount", amount: b.paidAmount, tone: "text-gray-900" },
@@ -156,9 +159,11 @@ export default function BookingVoucherView({ id }: { id: string }) {
               <th className="px-3 py-3 text-start sm:px-5">
                 {t("bookings.details")}
               </th>
-              <th className="px-3 py-3 text-end sm:px-5">
-                {t("bookings.salePrice")}
-              </th>
+              {pricePerLine && (
+                <th className="px-3 py-3 text-end sm:px-5">
+                  {t("bookings.salePrice")}
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -176,22 +181,26 @@ export default function BookingVoucherView({ id }: { id: string }) {
                 <td className="px-3 py-3 text-xs text-gray-600 sm:px-5">
                   <BookingItemDetails item={item} />
                 </td>
-                <td className="px-3 py-3 text-end font-semibold tabular-nums sm:px-5">
-                  {money(item.salePrice)}
-                </td>
+                {pricePerLine && (
+                  <td className="px-3 py-3 text-end font-semibold tabular-nums sm:px-5">
+                    {money(item.salePrice)}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr className="bg-gray-50 font-bold">
-              <td className="px-3 py-3 sm:px-5" colSpan={2}>
-                {t("common.total")}
-              </td>
-              <td className="px-3 py-3 text-end tabular-nums sm:px-5">
-                {money(b.totalPrice)}
-              </td>
-            </tr>
-          </tfoot>
+          {pricePerLine && (
+            <tfoot>
+              <tr className="bg-gray-50 font-bold">
+                <td className="px-3 py-3 sm:px-5" colSpan={2}>
+                  {t("common.total")}
+                </td>
+                <td className="px-3 py-3 text-end tabular-nums sm:px-5">
+                  {money(b.totalPrice)}
+                </td>
+              </tr>
+            </tfoot>
+          )}
         </table>
       </Panel>
     </div>

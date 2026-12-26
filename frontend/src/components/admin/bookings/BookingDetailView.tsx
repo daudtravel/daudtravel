@@ -127,6 +127,8 @@ export default function BookingDetailView({ id }: { id: string }) {
   }
 
   const b: Booking = booking;
+  // A package sold at one price: its lines have a cost but no price or profit
+  const costsOnly = b.agreedPrice !== null;
 
   const onStatus = async (status: BookingStatus) => {
     try {
@@ -252,7 +254,7 @@ export default function BookingDetailView({ id }: { id: string }) {
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                {t("bookings.totalPrice")}
+                {t(costsOnly ? "bookings.agreedPrice" : "bookings.totalPrice")}
               </dt>
               <dd className="text-lg font-bold tabular-nums text-gray-900">
                 {money(b.totalPrice, b.currency)}
@@ -340,15 +342,19 @@ export default function BookingDetailView({ id }: { id: string }) {
                 <th className="px-5 py-3 text-start">
                   {t("bookings.details")}
                 </th>
-                <th className="px-5 py-3 text-end">
-                  {t("bookings.salePrice")}
-                </th>
+                {!costsOnly && (
+                  <th className="px-5 py-3 text-end">
+                    {t("bookings.salePrice")}
+                  </th>
+                )}
                 <th className="px-5 py-3 text-end">
                   {t("bookings.costPrice")}
                 </th>
-                <th className="px-5 py-3 text-end">
-                  {t("bookings.itemProfit")}
-                </th>
+                {!costsOnly && (
+                  <th className="px-5 py-3 text-end">
+                    {t("bookings.itemProfit")}
+                  </th>
+                )}
                 <th className="px-5 py-3 text-center">
                   {t("bookings.supplierPaid")}
                 </th>
@@ -370,20 +376,24 @@ export default function BookingDetailView({ id }: { id: string }) {
                     <BookingItemDetails item={item} />
                     {item.notes && <p className="italic">{item.notes}</p>}
                   </td>
-                  <td className="px-5 py-3 text-end font-semibold tabular-nums">
-                    {money(item.salePrice, b.currency)}
-                  </td>
+                  {!costsOnly && (
+                    <td className="px-5 py-3 text-end font-semibold tabular-nums">
+                      {money(item.salePrice, b.currency)}
+                    </td>
+                  )}
                   <td className="px-5 py-3 text-end tabular-nums text-gray-600">
                     {money(item.costPrice, b.currency)}
                   </td>
-                  <td
-                    className={cn(
-                      "px-5 py-3 text-end font-semibold tabular-nums",
-                      item.profit < 0 ? "text-red-600" : "text-gray-700"
-                    )}
-                  >
-                    {money(item.profit, b.currency)}
-                  </td>
+                  {!costsOnly && (
+                    <td
+                      className={cn(
+                        "px-5 py-3 text-end font-semibold tabular-nums",
+                        item.profit < 0 ? "text-red-600" : "text-gray-700"
+                      )}
+                    >
+                      {money(item.profit, b.currency)}
+                    </td>
+                  )}
                   <td className="px-5 py-3 text-center">
                     {can("BOOKINGS_HOTEL", "edit") ||
                     can("BOOKINGS_TOUR", "edit") ||
@@ -411,15 +421,21 @@ export default function BookingDetailView({ id }: { id: string }) {
                 <td className="px-5 py-3" colSpan={2}>
                   {t("common.total")}
                 </td>
-                <td className="px-5 py-3 text-end tabular-nums">
-                  {money(b.totalPrice, b.currency)}
-                </td>
+                {!costsOnly && (
+                  <td className="px-5 py-3 text-end tabular-nums">
+                    {money(b.totalPrice, b.currency)}
+                  </td>
+                )}
                 <td className="px-5 py-3 text-end tabular-nums">
                   {money(b.totalCost, b.currency)}
                 </td>
-                <td className="px-5 py-3 text-end tabular-nums" colSpan={2}>
-                  {money(b.totalPrice - b.totalCost, b.currency)}
-                </td>
+                {costsOnly ? (
+                  <td />
+                ) : (
+                  <td className="px-5 py-3 text-end tabular-nums" colSpan={2}>
+                    {money(b.totalPrice - b.totalCost, b.currency)}
+                  </td>
+                )}
               </tr>
             </tfoot>
           </table>

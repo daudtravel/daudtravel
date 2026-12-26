@@ -934,7 +934,10 @@ model Booking {
   /// GEL per 1 unit of `currency`, snapshotted when the booking was saved.
   fxRate   Decimal  @default(1) @map("fx_rate") @db.Decimal(18, 8)
 
-  /// Sums of the items; always recomputed on the server.
+  /// Packages only: the one price agreed with the client. When set, the total
+  /// comes from it and the lines carry costs only; null = sum of the lines.
+  agreedPrice     Decimal? @map("agreed_price") @db.Decimal(12, 2)
+  /// The agreed price or the sum of the items; always recomputed on the server.
   totalPrice      Decimal @default(0) @map("total_price") @db.Decimal(12, 2)
   totalCost       Decimal @default(0) @map("total_cost") @db.Decimal(12, 2)
   totalCommission Decimal @default(0) @map("total_commission") @db.Decimal(12, 2)

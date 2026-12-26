@@ -1412,7 +1412,11 @@
     "roomTypeAtHotel": "At this hotel",
     "roomTypeOther": "Other types",
     "roomTypeCustom": "Something else…",
-    "roomTypeCustomPlaceholder": "Type the room type"
+    "roomTypeCustomPlaceholder": "Type the room type",
+    "agreedPrice": "Agreed price",
+    "agreedPriceHint": "One price for the whole package. The balance and the profit are worked out from it.",
+    "agreedPriceConverted": "This package was saved with a price per line. Their total is now the one price; the amount is the same.",
+    "packageFormHint": "Enter the one price of the package and what each line costs us."
   },
   "transactions": {
     "subtitle": "What the office earns and what it spends",
@@ -1493,7 +1497,9 @@
     "unpaid": "{amount} unpaid",
     "byCurrency": "By currency",
     "byCurrencyHint": "Booking amounts in the currency they were agreed in",
-    "rateNote": "Converted at today's rate: 1 {currency} = {rate} GEL"
+    "rateNote": "Converted at today's rate: 1 {currency} = {rate} GEL",
+    "packageCost": "cost in packages: {amount}",
+    "packageCostHint": "Packages sold at one price earn in the “Package” row; hotels and vehicles only show their cost."
   },
   "catalog": {
     "subtitle": "The prices you quote and what they cost us",

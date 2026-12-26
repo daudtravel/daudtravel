@@ -264,6 +264,8 @@ export default function BookingItemsField({
   const canSeeTours = can("WEBSITE");
 
   const allowed = ALLOWED_ITEM_TYPES[bookingType];
+  // A package has one price for everything, so its lines only have a cost
+  const costsOnly = bookingType === "PACKAGE";
 
   const update = (index: number, patch: Partial<BookingItemPayload>) =>
     onChange(value.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -651,27 +653,30 @@ export default function BookingItemsField({
             )}
 
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {numberInput(index, "salePrice", t("bookings.salePrice"))}
+              {!costsOnly &&
+                numberInput(index, "salePrice", t("bookings.salePrice"))}
               {numberInput(index, "costPrice", t("bookings.costPrice"))}
-              <div className="flex items-end">
-                <p
-                  className={cn(
-                    "w-full rounded-xl border border-dashed px-3 py-2 text-end text-sm font-semibold tabular-nums",
-                    profit < 0
-                      ? "border-red-200 bg-red-50 text-red-600"
-                      : "border-gray-200 text-gray-700"
-                  )}
-                >
-                  <span className="float-start text-xs font-normal uppercase tracking-wide text-gray-400">
-                    {t("bookings.itemProfit")}
-                  </span>
-                  {formatNumber(profit, locale, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </p>
-              </div>
-              <label className="block">
+              {!costsOnly && (
+                <div className="flex items-end">
+                  <p
+                    className={cn(
+                      "w-full rounded-xl border border-dashed px-3 py-2 text-end text-sm font-semibold tabular-nums",
+                      profit < 0
+                        ? "border-red-200 bg-red-50 text-red-600"
+                        : "border-gray-200 text-gray-700"
+                    )}
+                  >
+                    <span className="float-start text-xs font-normal uppercase tracking-wide text-gray-400">
+                      {t("bookings.itemProfit")}
+                    </span>
+                    {formatNumber(profit, locale, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </p>
+                </div>
+              )}
+              <label className={cn("block", costsOnly && "lg:col-span-3")}>
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
                   {t("common.notes")}
                 </span>

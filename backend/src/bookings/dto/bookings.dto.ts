@@ -383,6 +383,18 @@ export class CreateBookingDto {
   @IsEnum(Currency)
   currency?: Currency;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Packages only: the one price agreed with the client. Null = sum of the lines; ignored for other types',
+  })
+  @IsOptional()
+  @Transform(toNullableNumber)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100000000)
+  agreedPrice?: number | null;
+
   @ApiPropertyOptional({ default: 0, description: 'Received from the client' })
   @IsOptional()
   @Transform(toNullableNumber)

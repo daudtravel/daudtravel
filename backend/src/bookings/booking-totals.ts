@@ -1,4 +1,4 @@
-import { CommissionKind, Prisma } from '@prisma/client';
+import { BookingType, CommissionKind, Prisma } from '@prisma/client';
 
 export type DecimalLike = Prisma.Decimal | number | string;
 
@@ -8,6 +8,20 @@ export function money(value: DecimalLike): Prisma.Decimal {
     2,
     Prisma.Decimal.ROUND_HALF_UP,
   );
+}
+
+/**
+ * The single price a booking is sold at, or null when it is the sum of its
+ * lines. Only packages have one; packages saved before it existed keep null.
+ */
+export function agreedPriceFor(
+  type: BookingType,
+  agreedPrice: DecimalLike | null | undefined,
+): Prisma.Decimal | null {
+  if (type !== BookingType.PACKAGE) return null;
+  return agreedPrice === null || agreedPrice === undefined
+    ? null
+    : money(agreedPrice);
 }
 
 export interface TotalsItem {
@@ -41,10 +55,14 @@ export interface BookingTotals {
  * booking total; one for whoever brought a driver is taken from that driver's
  * earnings (the cost of the lines they work), which is what is actually paid
  * out. A commission without a rate keeps the fixed amount entered by hand.
+ *
+ * With an agreed price (see agreedPriceFor) that is the booking total, and
+ * whatever the lines say about sale prices is ignored.
  */
 export function computeTotals(
   items: TotalsItem[],
   commissions: TotalsCommission[],
+  agreedPrice: Prisma.Decimal | null = null,
 ): BookingTotals {
   let totalPrice = new Prisma.Decimal(0);
   let totalCost = new Prisma.Decimal(0);
@@ -62,6 +80,8 @@ export function computeTotals(
       );
     }
   }
+
+  if (agreedPrice !== null) totalPrice = money(agreedPrice);
 
   const commissionAmounts = commissions.map((commission) => {
     if (commission.rate === null || commission.rate === undefined) {

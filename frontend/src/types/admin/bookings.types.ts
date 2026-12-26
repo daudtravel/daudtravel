@@ -110,6 +110,8 @@ export interface Booking {
   endDate: string | null;
   currency: CurrencyCode;
   fxRate: number;
+  /** Packages sold at one price; null = the total is the sum of the lines. */
+  agreedPrice: number | null;
   totalPrice: number;
   totalCost: number;
   totalCommission: number;
@@ -186,6 +188,7 @@ export interface BookingPayload {
   startDate?: string;
   endDate?: string | null;
   currency?: CurrencyCode;
+  agreedPrice?: number | null;
   paidAmount?: number | null;
   paymentMethod?: string | null;
   referrerId?: string | null;

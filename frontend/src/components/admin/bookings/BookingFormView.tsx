@@ -13,6 +13,7 @@ import { Skeleton } from "@/src/components/ui/skeleton";
 import { useRouter } from "@/src/i18n/routing";
 import PageHeader from "@/src/components/admin/common/PageHeader";
 import Panel from "@/src/components/admin/common/Panel";
+import DecimalInput from "@/src/components/admin/form/DecimalInput";
 import SelectField from "@/src/components/admin/form/SelectField";
 import { adminInputClass } from "@/src/components/admin/form/FormFields";
 import { useBooking, useSaveBooking } from "@/src/hooks/admin/useBookings";
@@ -60,6 +61,8 @@ interface FormState {
   startDate: string;
   endDate: string;
   currency: CurrencyCode;
+  /** Packages only: the one price agreed with the client. */
+  agreedPrice: number | null;
   paidAmount: string;
   paymentMethod: string;
   referrerId: string;
@@ -79,6 +82,7 @@ const EMPTY: FormState = {
   startDate: todayDateOnly(),
   endDate: "",
   currency: "GEL",
+  agreedPrice: null,
   paidAmount: "",
   paymentMethod: "",
   referrerId: "",
@@ -162,6 +166,10 @@ export default function BookingFormView({ id }: { id?: string }) {
       startDate: booking.startDate,
       endDate: booking.endDate ?? "",
       currency: booking.currency,
+      // A package from before the single price keeps its total when it is saved
+      agreedPrice:
+        booking.agreedPrice ??
+        (booking.type === "PACKAGE" ? booking.totalPrice : null),
       paidAmount: String(booking.paidAmount ?? 0),
       paymentMethod: booking.paymentMethod ?? "",
       referrerId: booking.referrerId ?? "",
@@ -237,16 +245,31 @@ export default function BookingFormView({ id }: { id?: string }) {
     if (draft.isError) toast.error(errorMessage(draft.error));
   }, [draft.isError, draft.error, errorMessage]);
 
+  const isPackage = form.type === "PACKAGE";
   const totals = useMemo(
-    () => computeBookingTotals(items, commissions),
-    [items, commissions]
+    () =>
+      computeBookingTotals(
+        items,
+        commissions,
+        isPackage ? (form.agreedPrice ?? 0) : null
+      ),
+    [items, commissions, isPackage, form.agreedPrice]
   );
   const paid = Number(form.paidAmount.replace(",", ".")) || 0;
   const due = Math.round((totals.totalPrice - paid) * 100) / 100;
 
   /** Switching type resets the preset lines of an empty booking. */
   const onTypeChange = (next: BookingType) => {
-    set("type", next);
+    const lineTotal = computeBookingTotals(items, []).totalPrice;
+    setForm((prev) => ({
+      ...prev,
+      type: next,
+      // Becoming a package: what the lines add up to is the price to start from
+      agreedPrice:
+        next === "PACKAGE"
+          ? (prev.agreedPrice ?? (lineTotal || null))
+          : prev.agreedPrice,
+    }));
     const allowed = ALLOWED_ITEM_TYPES[next];
     const untouched =
       items.length === 0 ||
@@ -265,11 +288,17 @@ export default function BookingFormView({ id }: { id?: string }) {
     if (untouched) {
       setItems(presetItems(next));
     } else {
+      // Leaving a package whose lines have no prices: the agreed price moves to
+      // the first line, so the total doesn't silently drop to zero
+      const carried =
+        isPackage && next !== "PACKAGE" && !lineTotal ? form.agreedPrice : null;
       // Keep the lines that still make sense, move the rest to "other"
       setItems(
-        items.map((item) =>
-          allowed.includes(item.type) ? item : { ...item, type: "OTHER" }
-        )
+        items.map((item, index) => ({
+          ...item,
+          type: allowed.includes(item.type) ? item.type : "OTHER",
+          ...(index === 0 && carried ? { salePrice: carried } : {}),
+        }))
       );
     }
   };
@@ -372,6 +401,7 @@ export default function BookingFormView({ id }: { id?: string }) {
           startDate: form.startDate,
           endDate: form.endDate || null,
           currency: form.currency,
+          agreedPrice: isPackage ? (form.agreedPrice ?? 0) : null,
           paidAmount: paid,
           paymentMethod: form.paymentMethod.trim() || null,
           referrerId: form.referrerId || null,
@@ -383,7 +413,7 @@ export default function BookingFormView({ id }: { id?: string }) {
           items: items.map((item, index) => ({
             ...item,
             title: item.title.trim(),
-            salePrice: Number(item.salePrice ?? 0) || 0,
+            salePrice: isPackage ? 0 : Number(item.salePrice ?? 0) || 0,
             costPrice: Number(item.costPrice ?? 0) || 0,
             sortOrder: index,
           })),
@@ -437,7 +467,9 @@ export default function BookingFormView({ id }: { id?: string }) {
             ? t("bookings.editTitle", { number: booking?.number ?? "" })
             : t("bookings.new")
         }
-        description={t("bookings.formHint")}
+        description={t(
+          isPackage ? "bookings.packageFormHint" : "bookings.formHint"
+        )}
         backHref={editing && id ? adminPaths.booking(id) : adminPaths.bookings}
         backLabel={editing ? t("bookings.booking") : t("nav.bookings")}
       />
@@ -530,6 +562,30 @@ export default function BookingFormView({ id }: { id?: string }) {
               className={adminInputClass}
             />
           </Field>
+          {isPackage && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <Field
+                label={`${t("bookings.agreedPrice")} (${form.currency})`}
+                className="max-w-xs"
+              >
+                <DecimalInput
+                  value={form.agreedPrice}
+                  onChange={(amount) => set("agreedPrice", amount)}
+                  className={cn(
+                    adminInputClass,
+                    "text-end text-base font-bold tabular-nums"
+                  )}
+                />
+              </Field>
+              <p className="mt-1 text-xs text-gray-500">
+                {t(
+                  booking?.type === "PACKAGE" && booking.agreedPrice === null
+                    ? "bookings.agreedPriceConverted"
+                    : "bookings.agreedPriceHint"
+                )}
+              </p>
+            </div>
+          )}
         </div>
       </Panel>
 
