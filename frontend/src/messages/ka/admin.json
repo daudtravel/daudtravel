@@ -1528,6 +1528,8 @@
     "ownCurrency": "თავისი ვალუტით",
     "printTitle": "ფასების კატალოგი",
     "printClient": "კლიენტის ვერსია",
+    "clientVersionNote": "კლიენტის ვერსია: ჩვენი ხარჯი და მარჟა დამალულია.",
+    "showCosts": "ხარჯის ჩვენება",
     "printInternal": "შიდა ვერსია",
     "categories": {
       "TOUR": "ტურები",

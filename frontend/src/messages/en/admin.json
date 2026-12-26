@@ -1528,6 +1528,8 @@
     "ownCurrency": "Own currency",
     "printTitle": "Price catalog",
     "printClient": "Client version",
+    "clientVersionNote": "Client version: our costs and margins are hidden.",
+    "showCosts": "Show costs",
     "printInternal": "Internal version",
     "categories": {
       "TOUR": "Tours",

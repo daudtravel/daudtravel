@@ -1528,6 +1528,8 @@
     "ownCurrency": "Kendi para birimi",
     "printTitle": "Fiyat kataloğu",
     "printClient": "Müşteri sürümü",
+    "clientVersionNote": "Müşteri sürümü: maliyet ve marj gizli.",
+    "showCosts": "Maliyetleri göster",
     "printInternal": "İç sürüm",
     "categories": {
       "TOUR": "Turlar",

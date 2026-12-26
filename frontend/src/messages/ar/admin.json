@@ -1528,6 +1528,8 @@
     "ownCurrency": "بعملتها الأصلية",
     "printTitle": "قائمة الأسعار",
     "printClient": "نسخة العميل",
+    "clientVersionNote": "نسخة العميل: تكاليفنا وهامش الربح مخفيان.",
+    "showCosts": "إظهار التكاليف",
     "printInternal": "النسخة الداخلية",
     "categories": {
       "TOUR": "الجولات",

@@ -1528,6 +1528,8 @@
     "ownCurrency": "В своей валюте",
     "printTitle": "Каталог цен",
     "printClient": "Версия для клиента",
+    "clientVersionNote": "Версия для клиента: наши затраты и маржа скрыты.",
+    "showCosts": "Показать затраты",
     "printInternal": "Внутренняя версия",
     "categories": {
       "TOUR": "Туры",
