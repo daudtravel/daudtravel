@@ -111,7 +111,7 @@ export class DriversService {
     return map;
   }
 
-  /** Website shape — unchanged fields, no back-office data. */
+  /** Website shape — no back-office data, so no daily rent price either. */
   private formatPublic(
     driver: {
       id: string;
@@ -119,7 +119,6 @@ export class DriversService {
       lastName: string;
       photo: string | null;
       languages: string[];
-      dailyRentPrice: Prisma.Decimal | null;
       carPhotos: string[];
       createdAt: Date;
       updatedAt: Date;
@@ -133,10 +132,6 @@ export class DriversService {
       lastName: driver.lastName,
       photo: driver.photo ?? null,
       languages: driver.languages ?? [],
-      dailyRentPrice:
-        driver.dailyRentPrice !== null && driver.dailyRentPrice !== undefined
-          ? Number(driver.dailyRentPrice)
-          : null,
       carPhotos: driver.carPhotos ?? [],
       averageRating: rating?.averageRating ?? null,
       totalReviews: rating?.totalReviews ?? 0,

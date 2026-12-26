@@ -8,7 +8,6 @@ import {
   Loader2,
   ArrowLeft,
   Languages,
-  Car,
   MessageSquare,
   ImageIcon,
 } from "lucide-react";
@@ -142,19 +141,6 @@ export default function DriverProfile({ driverId }: { driverId: string }) {
                       {lang}
                     </span>
                   ))}
-                </div>
-              )}
-
-              {driver.dailyRentPrice !== null && (
-                <div className="inline-flex items-center gap-2 mt-4 bg-brand-green-50 border border-brand-green-100 rounded-xl px-4 py-2.5">
-                  <Car className="h-5 w-5 text-brand-green" />
-                  <span className="text-sm text-gray-600">
-                    {t("dailyCarRent")}:
-                  </span>
-                  <span className="text-base font-bold text-brand-green">
-                    ₾{driver.dailyRentPrice}
-                  </span>
-                  <span className="text-xs text-gray-400">/ {t("perDay")}</span>
                 </div>
               )}
             </div>

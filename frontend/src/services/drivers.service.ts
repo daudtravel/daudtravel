@@ -15,7 +15,6 @@ export interface Driver {
   lastName: string;
   photo?: string | null;
   languages: string[];
-  dailyRentPrice: number | null;
   carPhotos: string[];
   averageRating: number | null;
   totalReviews: number;
