@@ -430,7 +430,7 @@
     "vehiclesHint": "Vehicles assigned to this driver",
     "carPhotosHint": "These photos are also shown on the website",
     "noCarPhotos": "No photos yet",
-    "monthlyHint": "Website transfers assigned to this driver, month by month",
+    "monthlyHint": "Website transfers given to this driver and tips from bookings, month by month",
     "transferJobs": "Transfers",
     "transferRevenue": "Revenue",
     "inYear": "In {year}",
@@ -1435,7 +1435,9 @@
     "hotelCustomPlaceholder": "Hotel name",
     "program": "Tour programme",
     "programHint": "Filled in when you choose a tour; shown on the client's voucher",
-    "programFromTour": "Copy from the tour again"
+    "programFromTour": "Copy from the tour again",
+    "tip": "Tip",
+    "tipHint": "Goes to the driver; not in the total, cost or profit"
   },
   "transactions": {
     "subtitle": "What the office earns and what it spends",

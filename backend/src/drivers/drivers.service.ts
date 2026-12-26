@@ -22,6 +22,7 @@ import {
   ListDriversQueryDto,
   UpdateDriverDto,
 } from './dto/drivers.dto';
+import { tipsOfYear, tipYears } from './driver-tips';
 
 const MODULE = PermissionModule.DRIVERS;
 
@@ -674,7 +675,7 @@ export class DriversService {
     const from = new Date(Date.UTC(target, 0, 1));
     const to = new Date(Date.UTC(target + 1, 0, 1));
 
-    const [orders, span] = await Promise.all([
+    const [orders, span, tipRows] = await Promise.all([
       this.prisma.transferPaymentOrder.findMany({
         where: {
           driverId: id,
@@ -700,6 +701,19 @@ export class DriversService {
         _min: { transferDate: true },
         _max: { transferDate: true },
       }),
+      // Only amounts: whose booking it was stays behind the booking rights
+      this.prisma.bookingItem.findMany({
+        where: {
+          driverId: id,
+          tipAmount: { not: null },
+          booking: { status: { not: 'CANCELLED' } },
+        },
+        select: {
+          tipAmount: true,
+          serviceDate: true,
+          booking: { select: { startDate: true, currency: true } },
+        },
+      }),
     ]);
 
     const months = Array.from({ length: 12 }, (_, index) => ({
@@ -716,7 +730,7 @@ export class DriversService {
 
     const firstYear = span._min.transferDate?.getUTCFullYear();
     const lastYear = span._max.transferDate?.getUTCFullYear();
-    const years = new Set<number>([currentYear, target]);
+    const years = new Set<number>([currentYear, target, ...tipYears(tipRows)]);
     if (firstYear && lastYear) {
       for (let y = firstYear; y <= lastYear; y += 1) years.add(y);
     }
@@ -737,6 +751,7 @@ export class DriversService {
             .toFixed(2),
         ),
       },
+      tips: tipsOfYear(tipRows, target),
       jobs: orders.map((o) => ({
         ...o,
         paymentAmount: Number(o.paymentAmount),

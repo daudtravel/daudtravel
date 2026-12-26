@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "./currency.types";
 import type { OwnerRef } from "./partners.types";
 
 export const VEHICLE_TYPES = [
@@ -162,5 +163,7 @@ export interface DriverMonthly {
   availableYears: number[];
   months: DriverMonth[];
   totals: { transferJobs: number; transferRevenue: number };
+  /** From bookings; per currency, never converted or added together. */
+  tips: { month: number; currency: CurrencyCode; amount: number }[];
   jobs: DriverMonthlyJob[];
 }

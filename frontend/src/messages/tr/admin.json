@@ -430,7 +430,7 @@
     "vehiclesHint": "Bu şoföre bağlı araçlar",
     "carPhotosHint": "Bu fotoğraflar sitede de gösterilir",
     "noCarPhotos": "Henüz fotoğraf yok",
-    "monthlyHint": "Siteden gelen ve bu şoföre verilen transferler, ay ay",
+    "monthlyHint": "Siteden gelen ve bu şoföre verilen transferler ile rezervasyonlardaki bahşişler, ay ay",
     "transferJobs": "Transferler",
     "transferRevenue": "Gelir",
     "inYear": "{year} yılında",
@@ -1435,7 +1435,9 @@
     "hotelCustomPlaceholder": "Otelin adı",
     "program": "Tur programı",
     "programHint": "Tur seçilince kendiliğinden dolar, müşteriye giden çıktıda görünür",
-    "programFromTour": "Turdan yeniden al"
+    "programFromTour": "Turdan yeniden al",
+    "tip": "Bahşiş",
+    "tipHint": "Şoföre kalır; toplama, gidere ve kâra karışmaz"
   },
   "transactions": {
     "subtitle": "Ofisin kazandığı ve harcadığı",

@@ -202,6 +202,7 @@ export default function BookingFormView({ id }: { id?: string }) {
         program: item.program,
         salePrice: item.salePrice,
         costPrice: item.costPrice,
+        tipAmount: item.tipAmount,
         supplierPaid: item.supplierPaid,
         notes: item.notes,
       }))

@@ -444,7 +444,7 @@ export default function BookingItemsField({
 
   const numberInput = (
     index: number,
-    field: "salePrice" | "costPrice",
+    field: "salePrice" | "costPrice" | "tipAmount",
     label: string
   ) => (
     <label className="block">
@@ -751,6 +751,14 @@ export default function BookingItemsField({
                   </label>
                 )}
                 {serviceDates(index)}
+                {item.driverId && (
+                  <div>
+                    {numberInput(index, "tipAmount", t("bookings.tip"))}
+                    <p className="mt-1 text-xs text-gray-500">
+                      {t("bookings.tipHint")}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 

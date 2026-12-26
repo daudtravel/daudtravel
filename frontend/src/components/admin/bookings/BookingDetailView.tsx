@@ -389,6 +389,12 @@ export default function BookingDetailView({ id }: { id: string }) {
                   </td>
                   <td className="px-5 py-3 text-xs text-gray-600">
                     <BookingItemDetails item={item} />
+                    {/* The driver's own; never on the client's voucher */}
+                    {item.tipAmount !== null && (
+                      <p>
+                        {t("bookings.tip")}: {money(item.tipAmount, b.currency)}
+                      </p>
+                    )}
                     {item.notes && <p className="italic">{item.notes}</p>}
                   </td>
                   {!costsOnly && (

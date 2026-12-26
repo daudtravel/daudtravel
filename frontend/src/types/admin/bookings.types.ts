@@ -62,6 +62,8 @@ export interface BookingItem {
   program: string | null;
   salePrice: number;
   costPrice: number;
+  /** What the tourist gave the driver; in no total. */
+  tipAmount: number | null;
   profit: number;
   supplierPaid: boolean;
   supplierPaidAt: string | null;
@@ -167,6 +169,7 @@ export interface BookingItemPayload {
   program?: string | null;
   salePrice?: number | null;
   costPrice?: number | null;
+  tipAmount?: number | null;
   supplierPaid?: boolean;
   notes?: string | null;
   sortOrder?: number;

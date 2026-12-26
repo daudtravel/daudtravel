@@ -153,6 +153,27 @@ export default function DriverDetailView({ id }: { id: string }) {
     );
   }
 
+  /** "20.00 USD · 50.00 GEL" of one month, or of the whole year. */
+  const tips = (month?: number) => {
+    const byCurrency = new Map<string, number>();
+    for (const tip of monthly.data?.tips ?? []) {
+      if (month !== undefined && tip.month !== month) continue;
+      byCurrency.set(
+        tip.currency,
+        (byCurrency.get(tip.currency) ?? 0) + tip.amount
+      );
+    }
+    return [...byCurrency]
+      .map(
+        ([currency, amount]) =>
+          `${formatNumber(amount, locale, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })} ${currency}`
+      )
+      .join(" · ");
+  };
+
   const uploadPhotos = async (files: File[]) => {
     if (!files.length) return;
     try {
@@ -631,6 +652,7 @@ export default function DriverDetailView({ id }: { id: string }) {
                   <th className="px-5 py-3 text-end">
                     {t("drivers.transferRevenue")}
                   </th>
+                  <th className="px-5 py-3 text-end">{t("bookings.tip")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -639,7 +661,9 @@ export default function DriverDetailView({ id }: { id: string }) {
                     key={month.month}
                     className={cn(
                       "border-b border-gray-50 last:border-0",
-                      month.transferJobs === 0 && "text-gray-400"
+                      month.transferJobs === 0 &&
+                        !tips(month.month) &&
+                        "text-gray-400"
                     )}
                   >
                     <td className="px-5 py-2.5">
@@ -654,6 +678,9 @@ export default function DriverDetailView({ id }: { id: string }) {
                         maximumFractionDigits: 2,
                       })}{" "}
                       ₾
+                    </td>
+                    <td className="px-5 py-2.5 text-end tabular-nums">
+                      {tips(month.month) || "—"}
                     </td>
                   </tr>
                 ))}
@@ -671,6 +698,9 @@ export default function DriverDetailView({ id }: { id: string }) {
                       { minimumFractionDigits: 2, maximumFractionDigits: 2 }
                     )}{" "}
                     ₾
+                  </td>
+                  <td className="px-5 py-3 text-end tabular-nums">
+                    {tips() || "—"}
                   </td>
                 </tr>
               </tfoot>

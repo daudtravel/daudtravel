@@ -1005,6 +1005,9 @@ model BookingItem {
   salePrice      Decimal   @default(0) @map("sale_price") @db.Decimal(12, 2)
   /// What we pay the hotel / driver / supplier for it.
   costPrice      Decimal   @default(0) @map("cost_price") @db.Decimal(12, 2)
+  /// What the tourist gave the driver, in the booking's currency. Never part
+  /// of the total, the cost or the profit.
+  tipAmount      Decimal?  @map("tip_amount") @db.Decimal(12, 2)
   /// Whether the supplier has been paid.
   supplierPaid   Boolean   @default(false) @map("supplier_paid")
   supplierPaidAt DateTime? @map("supplier_paid_at")

@@ -98,6 +98,7 @@ const ITEM_SELECT = {
   program: true,
   salePrice: true,
   costPrice: true,
+  tipAmount: true,
   supplierPaid: true,
   supplierPaidAt: true,
   notes: true,
@@ -212,6 +213,7 @@ export class BookingsService {
         endDate: formatDateOnly(item.endDate),
         salePrice: Number(item.salePrice),
         costPrice: Number(item.costPrice),
+        tipAmount: item.tipAmount !== null ? Number(item.tipAmount) : null,
         profit: Number(
           money(new Prisma.Decimal(item.salePrice).sub(item.costPrice)),
         ),
@@ -404,6 +406,7 @@ export class BookingsService {
       program: item.program ?? null,
       salePrice: money(costsOnly ? 0 : (item.salePrice ?? 0)),
       costPrice: money(item.costPrice ?? 0),
+      tipAmount: item.driverId && item.tipAmount ? money(item.tipAmount) : null,
       supplierPaid: item.supplierPaid ?? false,
       supplierPaidAt: item.supplierPaid ? new Date() : null,
       notes: item.notes ?? null,

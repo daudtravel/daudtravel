@@ -257,6 +257,17 @@ export class BookingItemDto {
   @Max(100000000)
   costPrice?: number | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description: "The driver's tip; kept only on a line with a driver",
+  })
+  @IsOptional()
+  @Transform(toNullableNumber)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100000000)
+  tipAmount?: number | null;
+
   @ApiPropertyOptional({ default: false })
   @IsOptional()
   @IsBoolean()
