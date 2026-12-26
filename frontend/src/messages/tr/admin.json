@@ -1430,7 +1430,9 @@
     "showCurrency": "Yalnızca {currency} rezervasyonlarını göster",
     "showAllCurrencies": "Tüm para birimlerini göster",
     "nightCount": "{count, plural, other {# gece}}",
-    "dayCount": "{count, plural, other {# gün}}"
+    "dayCount": "{count, plural, other {# gün}}",
+    "hotelCustom": "Listede yok, elle yaz…",
+    "hotelCustomPlaceholder": "Otelin adı"
   },
   "transactions": {
     "subtitle": "Ofisin kazandığı ve harcadığı",

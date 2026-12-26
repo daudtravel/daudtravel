@@ -1430,7 +1430,9 @@
     "showCurrency": "მხოლოდ {currency} ჯავშნების ჩვენება",
     "showAllCurrencies": "ყველა ვალუტის ჩვენება",
     "nightCount": "{count, plural, other {# ღამე}}",
-    "dayCount": "{count, plural, other {# დღე}}"
+    "dayCount": "{count, plural, other {# დღე}}",
+    "hotelCustom": "სიაში არ არის, ხელით ჩაწერა…",
+    "hotelCustomPlaceholder": "სასტუმროს სახელი"
   },
   "transactions": {
     "subtitle": "ოფისის შემოსავალი და ხარჯები",

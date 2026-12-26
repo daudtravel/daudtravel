@@ -1430,7 +1430,9 @@
     "showCurrency": "Show only {currency} bookings",
     "showAllCurrencies": "Show all currencies",
     "nightCount": "{count, plural, one {# night} other {# nights}}",
-    "dayCount": "{count, plural, one {# day} other {# days}}"
+    "dayCount": "{count, plural, one {# day} other {# days}}",
+    "hotelCustom": "Not in the list, type it…",
+    "hotelCustomPlaceholder": "Hotel name"
   },
   "transactions": {
     "subtitle": "What the office earns and what it spends",

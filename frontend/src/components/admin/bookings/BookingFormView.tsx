@@ -189,6 +189,7 @@ export default function BookingFormView({ id }: { id?: string }) {
         type: item.type,
         title: item.title,
         hotelId: item.hotelId,
+        hotelName: item.hotelName,
         roomNumber: item.roomNumber,
         roomType: item.roomType,
         checkIn: item.checkIn,
@@ -288,6 +289,7 @@ export default function BookingFormView({ id }: { id?: string }) {
           !item.costPrice &&
           !item.id &&
           !item.hotelId &&
+          !item.hotelName &&
           !item.roomType &&
           !item.roomNumber &&
           !item.checkIn &&

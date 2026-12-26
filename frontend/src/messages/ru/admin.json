@@ -1430,7 +1430,9 @@
     "showCurrency": "Показать только бронирования в {currency}",
     "showAllCurrencies": "Показать все валюты",
     "nightCount": "{count, plural, one {# ночь} few {# ночи} many {# ночей} other {# ночи}}",
-    "dayCount": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}"
+    "dayCount": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+    "hotelCustom": "Нет в списке, ввести вручную…",
+    "hotelCustomPlaceholder": "Название отеля"
   },
   "transactions": {
     "subtitle": "Что офис зарабатывает и на что тратит",

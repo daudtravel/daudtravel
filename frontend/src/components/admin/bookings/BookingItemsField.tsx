@@ -241,6 +241,98 @@ function RoomTypeField({
   );
 }
 
+/**
+ * The line's hotel: one from the directory, or "Not in the list…" with a text
+ * box. `hotelName` is null unless the box is open ("" while it is empty).
+ */
+function HotelField({
+  item,
+  hotels,
+  onSelect,
+  onChange,
+  disabled,
+  className,
+}: {
+  item: BookingItemPayload;
+  hotels: HotelOption[];
+  onSelect: (hotelId: string) => void;
+  onChange: (patch: Partial<BookingItemPayload>) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("admin");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const focusInput = useRef(false);
+  const typed = !item.hotelId && typeof item.hotelName === "string";
+
+  return (
+    <div className={className}>
+      <label className="block">
+        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+          {t("nav.hotels")}
+        </span>
+        <Select
+          value={item.hotelId ?? (typed ? "__custom__" : "__none__")}
+          onValueChange={(next) => {
+            if (next === "__custom__") {
+              focusInput.current = true;
+              onChange({ hotelId: null, hotelName: "" });
+            } else {
+              onSelect(next === "__none__" ? "" : next);
+            }
+          }}
+          onOpenChange={(open) => {
+            if (open) focusInput.current = false;
+          }}
+          disabled={disabled}
+        >
+          <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent
+            className="max-h-72"
+            onCloseAutoFocus={(event) => {
+              // After "Not in the list…" the cursor goes to the new box
+              if (!focusInput.current) return;
+              focusInput.current = false;
+              event.preventDefault();
+              inputRef.current?.focus();
+            }}
+          >
+            <SelectItem value="__none__">{t("bookings.noHotel")}</SelectItem>
+            <SelectItem value="__custom__">
+              {t("bookings.hotelCustom")}
+            </SelectItem>
+            <SelectSeparator />
+            {hotels.map((hotel) => (
+              <SelectItem key={hotel.id} value={hotel.id}>
+                {hotel.name} · {hotel.city}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </label>
+      {typed && (
+        <Input
+          ref={inputRef}
+          value={item.hotelName ?? ""}
+          onChange={(e) => onChange({ hotelName: e.target.value })}
+          onBlur={() => {
+            const name = item.hotelName?.trim();
+            if (name && !item.title.trim()) onChange({ title: name });
+          }}
+          placeholder={t("bookings.hotelCustomPlaceholder")}
+          aria-label={t("bookings.hotelCustomPlaceholder")}
+          maxLength={160}
+          dir="auto"
+          disabled={disabled}
+          className={cn(adminInputClass, "mt-2 h-10 bg-white")}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function BookingItemsField({
   bookingType,
   value,
@@ -290,7 +382,10 @@ export default function BookingItemsField({
   const onHotelChange = (index: number, hotelId: string) => {
     const hotel = hotels.data?.find((h) => h.id === hotelId);
     const item = value[index];
-    const patch: Partial<BookingItemPayload> = { hotelId: hotelId || null };
+    const patch: Partial<BookingItemPayload> = {
+      hotelId: hotelId || null,
+      hotelName: null,
+    };
     if (hotel) {
       if (!item.title.trim()) patch.title = hotel.name;
       const sale = Number(item.salePrice ?? 0);
@@ -474,32 +569,14 @@ export default function BookingItemsField({
             {/* Fields that depend on what the line is */}
             {item.type === "HOTEL" && (
               <div className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
-                <label className="block sm:col-span-2 lg:col-span-3">
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {t("nav.hotels")}
-                  </span>
-                  <Select
-                    value={item.hotelId ?? "__none__"}
-                    onValueChange={(next) =>
-                      onHotelChange(index, next === "__none__" ? "" : next)
-                    }
-                    disabled={disabled}
-                  >
-                    <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      <SelectItem value="__none__">
-                        {t("bookings.noHotel")}
-                      </SelectItem>
-                      {(hotels.data ?? []).map((hotel) => (
-                        <SelectItem key={hotel.id} value={hotel.id}>
-                          {hotel.name} · {hotel.city}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
+                <HotelField
+                  item={item}
+                  hotels={hotels.data ?? []}
+                  onSelect={(hotelId) => onHotelChange(index, hotelId)}
+                  onChange={(patch) => update(index, patch)}
+                  disabled={disabled}
+                  className="sm:col-span-2 lg:col-span-3"
+                />
                 <RoomTypeField
                   value={item.roomType}
                   hotel={hotels.data?.find((h) => h.id === item.hotelId)}

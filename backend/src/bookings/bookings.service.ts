@@ -85,6 +85,7 @@ const ITEM_SELECT = {
   type: true,
   title: true,
   hotelId: true,
+  hotelName: true,
   roomNumber: true,
   roomType: true,
   checkIn: true,
@@ -386,6 +387,10 @@ export class BookingsService {
       type: item.type,
       title: item.title,
       hotelId: item.hotelId ?? null,
+      hotelName:
+        item.type === BookingItemType.HOTEL && !item.hotelId
+          ? (item.hotelName ?? null)
+          : null,
       roomNumber: item.roomNumber ?? null,
       roomType: normalizeRoomTypeValue(item.roomType) ?? null,
       checkIn: parseOptionalDateOnly(item.checkIn, 'checkIn'),
@@ -559,6 +564,7 @@ export class BookingsService {
                 OR: [
                   { title: contains },
                   { hotel: { name: contains } },
+                  { hotelName: contains },
                   { driver: personNamed },
                 ],
               },

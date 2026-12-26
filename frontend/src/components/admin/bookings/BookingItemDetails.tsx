@@ -24,12 +24,14 @@ export default function BookingItemDetails({ item }: { item: BookingItem }) {
     item.type === "TOUR" ? undefined : "days"
   );
 
+  const hotelName = item.hotel?.name ?? item.hotelName;
+
   return (
     <>
-      {item.hotel && (
+      {hotelName && (
         <p className="flex items-center gap-1">
           <Building2 className="h-3 w-3 text-gray-400" />
-          {item.hotel.name}
+          <span dir="auto">{hotelName}</span>
         </p>
       )}
       {/* Even without a hotel on file (none picked, or deleted) */}

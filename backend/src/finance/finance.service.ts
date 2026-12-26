@@ -92,6 +92,7 @@ export class FinanceService {
                 costPrice: true,
                 supplierPaid: true,
                 hotelId: true,
+                hotelName: true,
                 driverId: true,
                 vehicleId: true,
                 hotel: { select: { id: true, name: true } },
@@ -428,16 +429,20 @@ export class FinanceService {
           perVehicle.set(item.vehicle.id, row);
         }
 
-        if (item.hotel) {
-          const row = hotels.get(item.hotel.id) ?? {
-            name: item.hotel.name,
+        // A hotel typed by hand gets a row too, one per name
+        const hotelName = item.hotel?.name ?? item.hotelName;
+        if (hotelName) {
+          const hotelKey =
+            item.hotel?.id ?? `name:${hotelName.toLocaleLowerCase()}`;
+          const row = hotels.get(hotelKey) ?? {
+            name: hotelName,
             revenue: ZERO,
             cost: ZERO,
             packageCost: ZERO,
           };
           if (!costsOnly) row.revenue = row.revenue.add(sale);
           row[costField] = row[costField].add(itemCost);
-          hotels.set(item.hotel.id, row);
+          hotels.set(hotelKey, row);
         }
 
         if (item.driver) {
@@ -631,6 +636,7 @@ export class FinanceService {
             costPrice: true,
             supplierPaid: true,
             hotelId: true,
+            hotelName: true,
             driverId: true,
             vehicleId: true,
             hotel: { select: { id: true, name: true } },

@@ -985,6 +985,8 @@ model BookingItem {
   title     String
 
   hotelId    String?   @map("hotel_id")
+  /// A hotel that isn't in the directory, typed by hand (no hotelId then).
+  hotelName  String?   @map("hotel_name")
   roomNumber String?   @map("room_number")
   roomType   String?   @map("room_type")
   checkIn    DateTime? @map("check_in") @db.Date

@@ -112,4 +112,22 @@ describe('FinanceService with packages', () => {
       { type: 'VEHICLE', revenue: 0, cost: 300, packageCost: 0, profit: -300 },
     ]);
   });
+
+  it('gives a hotel typed by hand one row per name', async () => {
+    const data = await report([
+      booking(BookingType.HOTEL, null, 300, [
+        line('HOTEL', 200, 150, { hotelName: 'Kazbegi Cottage' }),
+        line('HOTEL', 100, 80, { hotelName: 'kazbegi cottage' }),
+        line('HOTEL', 0, 0),
+      ]),
+    ]);
+
+    expect(data.hotels).toHaveLength(1);
+    expect(data.hotels[0]).toMatchObject({
+      name: 'Kazbegi Cottage',
+      revenue: 300,
+      cost: 230,
+      commission: 70,
+    });
+  });
 });

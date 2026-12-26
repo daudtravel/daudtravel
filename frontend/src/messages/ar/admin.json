@@ -1430,7 +1430,9 @@
     "showCurrency": "عرض حجوزات {currency} فقط",
     "showAllCurrencies": "عرض كل العملات",
     "nightCount": "{count, plural, one {ليلة واحدة} two {ليلتان} few {# ليالٍ} many {# ليلة} other {# ليلة}}",
-    "dayCount": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}"
+    "dayCount": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+    "hotelCustom": "غير موجود في القائمة، اكتبه يدويًا…",
+    "hotelCustomPlaceholder": "اسم الفندق"
   },
   "transactions": {
     "subtitle": "ما يكسبه المكتب وما ينفقه",

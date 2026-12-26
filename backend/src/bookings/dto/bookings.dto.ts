@@ -158,6 +158,16 @@ export class BookingItemDto {
   @MaxLength(60)
   hotelId?: string | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'A hotel outside the directory; ignored when hotelId is set',
+  })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(160)
+  hotelName?: string | null;
+
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @Transform(trimToNull)

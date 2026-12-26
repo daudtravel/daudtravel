@@ -47,6 +47,8 @@ export interface BookingItem {
   type: BookingItemType;
   title: string;
   hotelId: string | null;
+  /** A hotel outside the directory, typed by hand. */
+  hotelName: string | null;
   roomNumber: string | null;
   roomType: string | null;
   checkIn: string | null;
@@ -150,6 +152,7 @@ export interface BookingItemPayload {
   type: BookingItemType;
   title: string;
   hotelId?: string | null;
+  hotelName?: string | null;
   roomNumber?: string | null;
   roomType?: string | null;
   checkIn?: string | null;
