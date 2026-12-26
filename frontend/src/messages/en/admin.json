@@ -151,7 +151,9 @@
     "assignment": "Assignment",
     "isActive": "Active vehicle",
     "isActiveHint": "Inactive vehicles are not offered in bookings",
-    "openDriver": "Open driver"
+    "openDriver": "Open driver",
+    "photos": "Photos",
+    "photosHint": "Only visible in the panel, not published on the website"
   },
   "months": {
     "long": {
@@ -430,7 +432,7 @@
     "vehiclesHint": "Vehicles assigned to this driver",
     "carPhotosHint": "These photos are also shown on the website",
     "noCarPhotos": "No photos yet",
-    "monthlyHint": "Website transfers assigned to this driver, month by month",
+    "monthlyHint": "Website transfers given to this driver and tips from bookings, month by month",
     "transferJobs": "Transfers",
     "transferRevenue": "Revenue",
     "inYear": "In {year}",
@@ -808,7 +810,8 @@
     "transactions": "Income & expenses",
     "finance": "Finance report",
     "catalog": "Price catalog",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "myEarnings": "My earnings"
   },
   "login": {
     "eyebrow": "Back office",
@@ -890,7 +893,13 @@
     "preparing": "Preparing…",
     "generatedAt": "Printed {date}",
     "generatedBy": "By {name}",
-    "filtersApplied": "Filters: {filters}"
+    "filtersApplied": "Filters: {filters}",
+    "homeScreenTitle": "Open in Safari to print",
+    "homeScreenText": "iPhone doesn't print from the Home Screen icon. To fix it for good, delete the icon and add it again from Safari with “Open as Web App” turned off.",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyFailed": "The link could not be copied",
+    "openInSafari": "Open in Safari"
   },
   "form": {
     "back": "Back",
@@ -931,6 +940,7 @@
     "PASSWORD_UNCHANGED": "The new password must be different from the current one.",
     "PASSWORD_TOO_WEAK": "The password must be at least 8 characters and include letters and digits.",
     "INVALID_DATE_RANGE": "The start date must be before the end date.",
+    "CHECK_OUT_BEFORE_CHECK_IN": "Check-out can't be before check-in.",
     "INVALID_EMAIL": "Enter a valid email.",
     "RATE_UNAVAILABLE": "No exchange rate is available for this currency. Update the rates or set one manually.",
     "BASE_CURRENCY_RATE": "The base currency always has a rate of 1.",
@@ -951,7 +961,11 @@
     "BOOKING_NOT_FOUND": "That booking no longer exists.",
     "RANGE_TOO_LONG": "That period is too long (62 days at most).",
     "ACCOMMODATION_NOT_FOUND": "That website listing no longer exists.",
-    "ACCOMMODATION_ALREADY_LINKED": "This website listing is already linked to another hotel."
+    "ACCOMMODATION_ALREADY_LINKED": "This website listing is already linked to another hotel.",
+    "USER_ALREADY_LINKED": "This user is already linked to another partner.",
+    "RENTAL_NEEDS_ONE_VEHICLE": "A car rental needs exactly one vehicle line. For two cars, make two bookings.",
+    "RENTAL_END_DATE_REQUIRED": "Enter the end date of the rental.",
+    "RETURN_MILEAGE_TOO_LOW": "The return mileage cannot be lower than at handover."
   },
   "users": {
     "title": "Users",
@@ -1070,7 +1084,8 @@
     "CALENDAR": "Calendar",
     "CURRENCY": "Exchange rates",
     "WEBSITE": "Website content",
-    "ONLINE_ORDERS": "Online orders & payments"
+    "ONLINE_ORDERS": "Online orders & payments",
+    "BOOKINGS_RENTAL": "Car rental"
   },
   "moduleHints": {
     "BOOKINGS_HOTEL": "Hotel reservations, rooms, commissions",
@@ -1085,7 +1100,8 @@
     "CALENDAR": "Calendar notes and schedule",
     "CURRENCY": "Exchange rates (view / update)",
     "WEBSITE": "Tours, transfers, hotels, FAQ, videos, payment links on the site",
-    "ONLINE_ORDERS": "Website bookings, payments and insurance applications"
+    "ONLINE_ORDERS": "Website bookings, payments and insurance applications",
+    "BOOKINGS_RENTAL": "Cars without a driver, deposit, handover and return"
   },
   "profile": {
     "title": "My profile",
@@ -1203,7 +1219,10 @@
       "DRIVER": "Driver",
       "INDIVIDUAL": "Individual",
       "OTHER": "Other"
-    }
+    },
+    "user": "Panel user",
+    "userHint": "If this partner is a staff member, pick their account; they will see their commissions on the “My earnings” page.",
+    "noUser": "Not linked"
   },
   "hotels": {
     "subtitle": "The hotel directory: prices, commission and who to call",
@@ -1300,7 +1319,7 @@
     "deleteTitle": "Delete booking?",
     "deleteText": "{number} and all its lines will be removed. This cannot be undone.",
     "statusChanged": "Status changed",
-    "searchPlaceholder": "Search by number, tourist, phone or notes…",
+    "searchPlaceholder": "Search by number, tourist, driver, referrer, hotel or note…",
     "number": "Number",
     "dates": "Dates",
     "items": "Lines",
@@ -1323,7 +1342,8 @@
       "HOTEL": "Hotel",
       "TOUR": "Tour",
       "TRANSFER": "Transfer",
-      "PACKAGE": "Package"
+      "PACKAGE": "Package",
+      "RENTAL": "Car rental"
     },
     "statuses": {
       "PENDING": "Pending",
@@ -1402,6 +1422,8 @@
     "details": "Details",
     "fxRate": "Exchange rate",
     "countLabel": "{count, plural, one {# booking} other {# bookings}}",
+    "voucher": "Voucher",
+    "voucherHint": "The client's copy: cost, profit and commissions are never on it.",
     "printVoucher": "Print voucher",
     "printInternal": "Print internal sheet",
     "roomType": "Room type",
@@ -1409,7 +1431,27 @@
     "roomTypeAtHotel": "At this hotel",
     "roomTypeOther": "Other types",
     "roomTypeCustom": "Something else…",
-    "roomTypeCustomPlaceholder": "Type the room type"
+    "roomTypeCustomPlaceholder": "Type the room type",
+    "agreedPrice": "Agreed price",
+    "agreedPriceHint": "One price for the whole package. The balance and the profit are worked out from it.",
+    "agreedPriceConverted": "This package was saved with a price per line. Their total is now the one price; the amount is the same.",
+    "packageFormHint": "Enter the one price of the package and what each line costs us.",
+    "enteredBy": "Entered by",
+    "lineNotes": "Line notes",
+    "voucherOptions": "What should the voucher show?",
+    "voucherOptionsHint": "Your choice is remembered in this browser. Notes may hold internal information; read them before showing them.",
+    "commissionIncluded": "commission: {amount}",
+    "showCurrency": "Show only {currency} bookings",
+    "showAllCurrencies": "Show all currencies",
+    "nightCount": "{count, plural, one {# night} other {# nights}}",
+    "dayCount": "{count, plural, one {# day} other {# days}}",
+    "hotelCustom": "Not in the list, type it…",
+    "hotelCustomPlaceholder": "Hotel name",
+    "program": "Tour programme",
+    "programHint": "Filled in when you choose a tour; shown on the client's voucher",
+    "programFromTour": "Copy from the tour again",
+    "tip": "Tip",
+    "tipHint": "Goes to the driver; not in the total, cost or profit"
   },
   "transactions": {
     "subtitle": "What the office earns and what it spends",
@@ -1490,7 +1532,9 @@
     "unpaid": "{amount} unpaid",
     "byCurrency": "By currency",
     "byCurrencyHint": "Booking amounts in the currency they were agreed in",
-    "rateNote": "Converted at today's rate: 1 {currency} = {rate} GEL"
+    "rateNote": "Converted at today's rate: 1 {currency} = {rate} GEL",
+    "packageCost": "cost in packages: {amount}",
+    "packageCostHint": "Packages sold at one price earn in the “Package” row; hotels and vehicles only show their cost."
   },
   "catalog": {
     "subtitle": "The prices you quote and what they cost us",
@@ -1525,6 +1569,8 @@
     "ownCurrency": "Own currency",
     "printTitle": "Price catalog",
     "printClient": "Client version",
+    "clientVersionNote": "Client version: our costs and margins are hidden.",
+    "showCosts": "Show costs",
     "printInternal": "Internal version",
     "categories": {
       "TOUR": "Tours",
@@ -1579,7 +1625,40 @@
       "CHECK_IN": "Check-in",
       "CHECK_OUT": "Check-out",
       "TOUR_ORDER": "Tour order",
-      "TRANSFER_ORDER": "Transfer order"
+      "TRANSFER_ORDER": "Transfer order",
+      "SERVICE_END": "Service ends"
     }
+  },
+  "earnings": {
+    "subtitle": "Bookings you entered or earn a commission on. The month is the one the trip starts in.",
+    "earned": "My commission",
+    "unpaidTotal": "Still due from all months: {amount}",
+    "enteredByOther": "entered by someone else",
+    "notLinked": "Your account isn't linked to a partner record, so your commission shows as 0. An administrator can link it on the Partners page.",
+    "cannotOpen": "You don't have access to open this booking.",
+    "empty": "No bookings this month"
+  },
+  "rental": {
+    "title": "Rental details",
+    "formHint": "The car's owner and the office notes are not shown on the voucher.",
+    "owner": "Car owner",
+    "ownerPlaceholder": "For a car taken from someone else",
+    "ownerPhone": "Owner's phone",
+    "notInList": "Not in the list",
+    "plate": "Plate",
+    "deposit": "Deposit",
+    "depositHint": "Not income and not part of the total.",
+    "depositHeld": "Held",
+    "depositReturned": "Returned",
+    "handover": "Handover",
+    "return": "Return",
+    "when": "Date and time",
+    "date": "Date",
+    "time": "Time",
+    "place": "Place",
+    "mileage": "Mileage",
+    "fuel": "Fuel",
+    "officeNotes": "Office note",
+    "conflictTitle": "This car is in another booking on these dates. You can still save."
   }
 }

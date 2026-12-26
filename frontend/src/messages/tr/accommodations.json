@@ -57,5 +57,6 @@
     "EXECUTIVE_SUITE": "Executive süit",
     "SUITE": "Süit",
     "DELUXE": "Deluxe oda"
-  }
+  },
+  "stars": "{count} yıldızlı"
 }

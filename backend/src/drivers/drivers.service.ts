@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -22,6 +21,8 @@ import {
   ListDriversQueryDto,
   UpdateDriverDto,
 } from './dto/drivers.dto';
+import { assertNotInUse } from '@/common/utils/in-use.util';
+import { tipsOfYear, tipYears } from './driver-tips';
 
 const MODULE = PermissionModule.DRIVERS;
 
@@ -111,7 +112,7 @@ export class DriversService {
     return map;
   }
 
-  /** Website shape — unchanged fields, no back-office data. */
+  /** Website shape — no back-office data, so no daily rent price either. */
   private formatPublic(
     driver: {
       id: string;
@@ -119,7 +120,6 @@ export class DriversService {
       lastName: string;
       photo: string | null;
       languages: string[];
-      dailyRentPrice: Prisma.Decimal | null;
       carPhotos: string[];
       createdAt: Date;
       updatedAt: Date;
@@ -133,10 +133,6 @@ export class DriversService {
       lastName: driver.lastName,
       photo: driver.photo ?? null,
       languages: driver.languages ?? [],
-      dailyRentPrice:
-        driver.dailyRentPrice !== null && driver.dailyRentPrice !== undefined
-          ? Number(driver.dailyRentPrice)
-          : null,
       carPhotos: driver.carPhotos ?? [],
       averageRating: rating?.averageRating ?? null,
       totalReviews: rating?.totalReviews ?? 0,
@@ -630,18 +626,14 @@ export class DriversService {
   async remove(user: AuthUser, id: string) {
     const driver = await this.loadForAction(user, id, 'delete');
 
-    const [vehicles, transferOrders] = await Promise.all([
-      this.prisma.vehicle.count({ where: { driverId: id } }),
-      this.prisma.transferPaymentOrder.count({ where: { driverId: id } }),
-    ]);
-
-    // Deleting would silently detach these; the UI offers "deactivate" instead.
-    if (vehicles > 0 || transferOrders > 0) {
-      throw new ConflictException({
-        message: 'IN_USE',
-        counts: { vehicles, transferOrders },
-      });
-    }
+    const [vehicles, transferOrders, bookings, transactions] =
+      await Promise.all([
+        this.prisma.vehicle.count({ where: { driverId: id } }),
+        this.prisma.transferPaymentOrder.count({ where: { driverId: id } }),
+        this.prisma.bookingItem.count({ where: { driverId: id } }),
+        this.prisma.transaction.count({ where: { driverId: id } }),
+      ]);
+    assertNotInUse({ vehicles, transferOrders, bookings, transactions });
 
     await this.prisma.driver.delete({ where: { id } });
 
@@ -679,7 +671,7 @@ export class DriversService {
     const from = new Date(Date.UTC(target, 0, 1));
     const to = new Date(Date.UTC(target + 1, 0, 1));
 
-    const [orders, span] = await Promise.all([
+    const [orders, span, tipRows] = await Promise.all([
       this.prisma.transferPaymentOrder.findMany({
         where: {
           driverId: id,
@@ -705,6 +697,19 @@ export class DriversService {
         _min: { transferDate: true },
         _max: { transferDate: true },
       }),
+      // Only amounts: whose booking it was stays behind the booking rights
+      this.prisma.bookingItem.findMany({
+        where: {
+          driverId: id,
+          tipAmount: { not: null },
+          booking: { status: { not: 'CANCELLED' } },
+        },
+        select: {
+          tipAmount: true,
+          serviceDate: true,
+          booking: { select: { startDate: true, currency: true } },
+        },
+      }),
     ]);
 
     const months = Array.from({ length: 12 }, (_, index) => ({
@@ -721,7 +726,7 @@ export class DriversService {
 
     const firstYear = span._min.transferDate?.getUTCFullYear();
     const lastYear = span._max.transferDate?.getUTCFullYear();
-    const years = new Set<number>([currentYear, target]);
+    const years = new Set<number>([currentYear, target, ...tipYears(tipRows)]);
     if (firstYear && lastYear) {
       for (let y = firstYear; y <= lastYear; y += 1) years.add(y);
     }
@@ -742,6 +747,7 @@ export class DriversService {
             .toFixed(2),
         ),
       },
+      tips: tipsOfYear(tipRows, target),
       jobs: orders.map((o) => ({
         ...o,
         paymentAmount: Number(o.paymentAmount),

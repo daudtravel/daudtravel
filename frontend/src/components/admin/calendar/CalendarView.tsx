@@ -46,6 +46,7 @@ const EVENT_TONE: Record<string, string> = {
   BOOKING_START: "bg-brand-green-50 text-brand-green",
   BOOKING_END: "bg-gray-100 text-gray-600",
   SERVICE: "bg-sky-50 text-sky-700",
+  SERVICE_END: "bg-sky-50/60 text-sky-600",
   CHECK_IN: "bg-amber-50 text-amber-700",
   CHECK_OUT: "bg-amber-50/60 text-amber-600",
   TOUR_ORDER: "bg-purple-50 text-purple-700",

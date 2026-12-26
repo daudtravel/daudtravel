@@ -46,6 +46,8 @@ export const BOOKING_SORT_FIELDS = [
   'touristName',
 ] as const;
 
+const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export const PAYMENT_STATES = ['unpaid', 'partial', 'paid'] as const;
 export type PaymentState = (typeof PAYMENT_STATES)[number];
 
@@ -158,6 +160,16 @@ export class BookingItemDto {
   @MaxLength(60)
   hotelId?: string | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'A hotel outside the directory; ignored when hotelId is set',
+  })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(160)
+  hotelName?: string | null;
+
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @Transform(trimToNull)
@@ -211,6 +223,26 @@ export class BookingItemDto {
   @Matches(DATE_ONLY_REGEX, { message: 'serviceDate must be YYYY-MM-DD' })
   serviceDate?: string | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '2026-07-08',
+    description: 'Last day of the service; hotels use checkOut',
+  })
+  @IsOptional()
+  @Transform(trimToNull)
+  @Matches(DATE_ONLY_REGEX, { message: 'endDate must be YYYY-MM-DD' })
+  endDate?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Tour programme, printed on the voucher',
+  })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(10000)
+  program?: string | null;
+
   @ApiPropertyOptional({ default: 0, description: 'What the client pays' })
   @IsOptional()
   @Transform(toNullableNumber)
@@ -226,6 +258,17 @@ export class BookingItemDto {
   @Min(0)
   @Max(100000000)
   costPrice?: number | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: "The driver's tip; kept only on a line with a driver",
+  })
+  @IsOptional()
+  @Transform(toNullableNumber)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100000000)
+  tipAmount?: number | null;
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
@@ -313,6 +356,124 @@ export class BookingCommissionDto {
   note?: string | null;
 }
 
+/** Car rentals only. Sent as a whole: a field left out is cleared. */
+export class BookingRentalDto {
+  @ApiPropertyOptional({
+    nullable: true,
+    description: "Whose car it is, when it isn't one from the vehicle list",
+  })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(160)
+  ownerName?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(40)
+  ownerPhone?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Held and given back; in no total',
+  })
+  @IsOptional()
+  @Transform(toNullableNumber)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100000000)
+  depositAmount?: number | null;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  depositReturned?: boolean;
+
+  @ApiPropertyOptional({ nullable: true, example: '2026-07-01' })
+  @IsOptional()
+  @Transform(trimToNull)
+  @Matches(DATE_ONLY_REGEX, { message: 'handoverDate must be YYYY-MM-DD' })
+  handoverDate?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '10:30' })
+  @IsOptional()
+  @Transform(trimToNull)
+  @Matches(TIME_REGEX, { message: 'handoverTime must be HH:MM' })
+  handoverTime?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(200)
+  handoverPlace?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Odometer, km' })
+  @IsOptional()
+  @Transform(toNullableNumber)
+  @IsInt()
+  @Min(0)
+  @Max(5000000)
+  handoverMileage?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '3/4' })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(40)
+  handoverFuel?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Office only' })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(1000)
+  handoverNotes?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '2026-07-01' })
+  @IsOptional()
+  @Transform(trimToNull)
+  @Matches(DATE_ONLY_REGEX, { message: 'returnDate must be YYYY-MM-DD' })
+  returnDate?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '10:30' })
+  @IsOptional()
+  @Transform(trimToNull)
+  @Matches(TIME_REGEX, { message: 'returnTime must be HH:MM' })
+  returnTime?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(200)
+  returnPlace?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Odometer, km' })
+  @IsOptional()
+  @Transform(toNullableNumber)
+  @IsInt()
+  @Min(0)
+  @Max(5000000)
+  returnMileage?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '3/4' })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(40)
+  returnFuel?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Office only' })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(1000)
+  returnNotes?: string | null;
+}
+
 export class CreateBookingDto {
   @ApiProperty({ enum: BookingType })
   @IsEnum(BookingType)
@@ -383,6 +544,18 @@ export class CreateBookingDto {
   @IsEnum(Currency)
   currency?: Currency;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Packages only: the one price agreed with the client. Null = sum of the lines; ignored for other types',
+  })
+  @IsOptional()
+  @Transform(toNullableNumber)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100000000)
+  agreedPrice?: number | null;
+
   @ApiPropertyOptional({ default: 0, description: 'Received from the client' })
   @IsOptional()
   @Transform(toNullableNumber)
@@ -440,6 +613,15 @@ export class CreateBookingDto {
   @Type(() => BookingItemDto)
   items?: BookingItemDto[];
 
+  @ApiPropertyOptional({
+    type: BookingRentalDto,
+    description: 'Car rentals only; ignored for other types',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BookingRentalDto)
+  rental?: BookingRentalDto;
+
   @ApiPropertyOptional({ type: [BookingCommissionDto] })
   @IsOptional()
   @IsArray()
@@ -495,6 +677,35 @@ export class CommissionPaidDto {
   @ApiProperty()
   @IsBoolean()
   paid: boolean;
+}
+
+export class VehicleConflictsQueryDto {
+  @ApiProperty()
+  @Transform(trimToUndefined)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  vehicleId: string;
+
+  @ApiProperty({ example: '2026-07-01' })
+  @Matches(DATE_ONLY_REGEX, { message: 'from must be YYYY-MM-DD' })
+  from: string;
+
+  @ApiProperty({ example: '2026-07-05' })
+  @Matches(DATE_ONLY_REGEX, { message: 'to must be YYYY-MM-DD' })
+  to: string;
+
+  @ApiPropertyOptional({ description: 'The booking being edited' })
+  @IsOptional()
+  @Transform(trimToUndefined)
+  @IsString()
+  @MaxLength(60)
+  excludeId?: string;
+
+  @ApiPropertyOptional({ description: 'Only bookings of this type' })
+  @IsOptional()
+  @IsEnum(BookingType)
+  type?: BookingType;
 }
 
 export class DraftFromOrderQueryDto {

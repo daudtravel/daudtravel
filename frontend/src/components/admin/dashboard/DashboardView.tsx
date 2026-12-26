@@ -30,6 +30,7 @@ import {
   toDateOnly,
 } from "@/src/utlis/admin/format";
 import { adminPaths, legacyAdminRedirect } from "@/src/utlis/admin/paths";
+import { BOOKING_MODULES } from "@/src/types/admin/bookings.types";
 import { cn } from "@/src/utlis/cn";
 
 export default function DashboardView() {
@@ -57,8 +58,7 @@ export default function DashboardView() {
   );
 
   const canSeeFinance = can("FINANCE");
-  const canSeeBookings =
-    can("BOOKINGS_HOTEL") || can("BOOKINGS_TOUR") || can("BOOKINGS_PACKAGE");
+  const canSeeBookings = BOOKING_MODULES.some((module) => can(module));
 
   const finance = useFinanceReport(
     { dateFrom: monthStart, dateTo: monthEnd },
@@ -131,7 +131,7 @@ export default function DashboardView() {
         description={t("dashboard.subtitle")}
         actions={
           <div className="flex flex-wrap gap-2">
-            {canSeeBookings && can("BOOKINGS_HOTEL", "create") && (
+            {BOOKING_MODULES.some((module) => can(module, "create")) && (
               <Button onClick={() => router.push(adminPaths.bookingNew)}>
                 <Plus />
                 {t("bookings.new")}

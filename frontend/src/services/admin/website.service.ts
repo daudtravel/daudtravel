@@ -5,6 +5,7 @@ import type {
   AdminFaqRow,
   AdminPaymentLinkRow,
   AdminTourRow,
+  TourOption,
   AdminTransferRow,
   AdminVideoRow,
   ListingOption,
@@ -48,6 +49,9 @@ const listGetter =
 
 export const adminToursApi = {
   list: listGetter<AdminTourRow>("/tours/all"),
+  options: async (): Promise<TourOption[]> =>
+    (await axiosInstance.get<{ data: TourOption[] }>("/tours/options")).data
+      .data,
   remove: async (id: string) => {
     await axiosInstance.delete(`/tours/${id}`);
   },

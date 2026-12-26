@@ -109,6 +109,38 @@ export class ToursService {
     };
   }
 
+  /** Every tour, hidden ones too, with what a booking copies from it. */
+  options() {
+    return this.prisma.tour.findMany({
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        days: true,
+        nights: true,
+        localizations: {
+          select: {
+            locale: true,
+            name: true,
+            description: true,
+            startLocation: true,
+            locations: true,
+          },
+        },
+      },
+    });
+  }
+
+  /** The website's view: a hidden tour doesn't exist there. */
+  async findPublic(id: string, locale?: string) {
+    const published = await this.prisma.tour.count({
+      where: { id, isPublic: true },
+    });
+    if (!published) {
+      throw new NotFoundException(`Tour with ID ${id} not found`);
+    }
+    return this.findOne(id, locale) as Promise<unknown>;
+  }
+
   async findOne(id: string, locale?: string) {
     const tour = await this.prisma.tour.findUnique({
       where: { id },

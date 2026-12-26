@@ -40,6 +40,24 @@ export const vehiclesApi = {
     (await axiosInstance.put<{ data: Vehicle }>(`/vehicles/${id}`, payload))
       .data.data,
 
+  addPhotos: async (id: string, files: File[]): Promise<string[]> => {
+    const form = new FormData();
+    files.forEach((file) => form.append("photos", file));
+    return (
+      await axiosInstance.post<{ data: string[] }>(
+        `/vehicles/${id}/photos`,
+        form
+      )
+    ).data.data;
+  },
+
+  removePhoto: async (id: string, url: string): Promise<string[]> =>
+    (
+      await axiosInstance.delete<{ data: string[] }>(`/vehicles/${id}/photos`, {
+        data: { url },
+      })
+    ).data.data,
+
   remove: async (id: string) => {
     await axiosInstance.delete(`/vehicles/${id}`);
   },

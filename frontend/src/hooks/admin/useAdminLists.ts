@@ -27,6 +27,7 @@ import { adminRetry } from "@/src/utlis/admin/errors";
 
 export const adminKeys = {
   tours: ["admin", "website", "tours"] as const,
+  tourOptions: ["admin", "website", "tours", "options"] as const,
   transfers: ["admin", "website", "transfers"] as const,
   accommodations: ["admin", "website", "accommodations"] as const,
   accommodationOptions: ["admin", "website", "accommodations", "options"] as const,
@@ -61,6 +62,15 @@ const listQuery = <T>(
 
 export const useAdminTours = (params: ListParams) =>
   useQuery(listQuery(adminKeys.tours, adminToursApi.list, params));
+
+/** Every tour with its programme; open to whoever makes bookings. */
+export const useTourOptions = () =>
+  useQuery({
+    queryKey: adminKeys.tourOptions,
+    queryFn: adminToursApi.options,
+    staleTime: 5 * 60 * 1000,
+    retry: adminRetry,
+  });
 
 export const useAdminTransfers = (params: ListParams) =>
   useQuery(listQuery(adminKeys.transfers, adminTransfersApi.list, params));

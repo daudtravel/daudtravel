@@ -24,9 +24,11 @@ import {
   Truck,
   UserCog,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { adminPaths } from "@/src/utlis/admin/paths";
+import { BOOKING_MODULES } from "@/src/types/admin/bookings.types";
 import type { AccessRequirement } from "../access/usePermissions";
 
 export interface AdminNavItem {
@@ -56,6 +58,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         requires: "authenticated",
         exact: true,
       },
+      {
+        key: "myEarnings",
+        href: adminPaths.myEarnings,
+        icon: Wallet,
+        requires: "authenticated",
+      },
     ],
   },
   {
@@ -71,9 +79,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         key: "bookings",
         href: adminPaths.bookings,
         icon: ClipboardList,
-        requires: {
-          anyOf: ["BOOKINGS_HOTEL", "BOOKINGS_TOUR", "BOOKINGS_PACKAGE"],
-        },
+        requires: { anyOf: BOOKING_MODULES },
       },
       {
         key: "drivers",

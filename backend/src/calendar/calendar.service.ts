@@ -21,6 +21,7 @@ export type CalendarEventType =
   | 'BOOKING_START'
   | 'BOOKING_END'
   | 'SERVICE'
+  | 'SERVICE_END'
   | 'CHECK_IN'
   | 'CHECK_OUT'
   | 'TOUR_ORDER'
@@ -120,6 +121,7 @@ export class CalendarService {
       [BookingType.TOUR]: PermissionModule.BOOKINGS_TOUR,
       [BookingType.TRANSFER]: PermissionModule.BOOKINGS_TOUR,
       [BookingType.PACKAGE]: PermissionModule.BOOKINGS_PACKAGE,
+      [BookingType.RENTAL]: PermissionModule.BOOKINGS_RENTAL,
     };
     const bookingScopes = Object.entries(modules)
       .map(([type, module]) => {
@@ -143,6 +145,7 @@ export class CalendarService {
                     some: {
                       OR: [
                         { serviceDate: { gte: from, lt: nextDay } },
+                        { endDate: { gte: from, lt: nextDay } },
                         { checkIn: { gte: from, lt: nextDay } },
                         { checkOut: { gte: from, lt: nextDay } },
                       ],
@@ -163,10 +166,13 @@ export class CalendarService {
           items: {
             select: {
               id: true,
+              type: true,
               title: true,
               serviceDate: true,
+              endDate: true,
               checkIn: true,
               checkOut: true,
+              hotelName: true,
               hotel: { select: { name: true } },
             },
           },
@@ -178,7 +184,12 @@ export class CalendarService {
         !!date && date >= from && date < nextDay;
 
       for (const booking of bookings) {
-        const label = `${booking.touristName}`;
+        const isRental = booking.type === BookingType.RENTAL;
+        const car = booking.items.find((item) => item.type === 'VEHICLE');
+        const label =
+          isRental && car
+            ? `${booking.touristName} · ${car.title}`
+            : booking.touristName;
         if (inRange(booking.startDate)) {
           events.push({
             id: `booking-start-${booking.id}`,
@@ -204,11 +215,29 @@ export class CalendarService {
           });
         }
         for (const item of booking.items) {
+          // A rented car goes out and comes back with the booking itself
+          if (isRental && item === car) continue;
           if (inRange(item.serviceDate)) {
             events.push({
               id: `item-service-${item.id}`,
               type: 'SERVICE',
               date: formatDateOnly(item.serviceDate)!,
+              time: null,
+              title: item.title,
+              subtitle: label,
+              bookingId: booking.id,
+              bookingNumber: booking.number,
+            });
+          }
+          // A one-day service is already there as its start
+          if (
+            inRange(item.endDate) &&
+            item.endDate?.getTime() !== item.serviceDate?.getTime()
+          ) {
+            events.push({
+              id: `item-end-${item.id}`,
+              type: 'SERVICE_END',
+              date: formatDateOnly(item.endDate)!,
               time: null,
               title: item.title,
               subtitle: label,
@@ -222,7 +251,7 @@ export class CalendarService {
               type: 'CHECK_IN',
               date: formatDateOnly(item.checkIn)!,
               time: null,
-              title: item.hotel?.name ?? item.title,
+              title: item.hotel?.name ?? item.hotelName ?? item.title,
               subtitle: label,
               bookingId: booking.id,
               bookingNumber: booking.number,
@@ -234,7 +263,7 @@ export class CalendarService {
               type: 'CHECK_OUT',
               date: formatDateOnly(item.checkOut)!,
               time: null,
-              title: item.hotel?.name ?? item.title,
+              title: item.hotel?.name ?? item.hotelName ?? item.title,
               subtitle: label,
               bookingId: booking.id,
               bookingNumber: booking.number,

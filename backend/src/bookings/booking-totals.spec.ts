@@ -1,5 +1,5 @@
-import { CommissionKind } from '@prisma/client';
-import { computeTotals, money } from './booking-totals';
+import { BookingType, CommissionKind } from '@prisma/client';
+import { agreedPriceFor, computeTotals, money } from './booking-totals';
 
 describe('computeTotals', () => {
   it('sums the lines of a package booking', () => {
@@ -70,6 +70,57 @@ describe('computeTotals', () => {
     );
     expect(totals.commissionAmounts[0].toFixed(2)).toBe('0.00');
   });
+});
+
+describe('a package with one agreed price', () => {
+  const lines = [
+    { salePrice: 0, costPrice: 140 },
+    { salePrice: 0, costPrice: 60, driverId: 'd1' },
+  ];
+
+  it("takes the total and the profit from the agreed price (client's example)", () => {
+    const agreed = agreedPriceFor(BookingType.PACKAGE, 1200);
+    const totals = computeTotals([lines[0]], [], agreed);
+    expect(totals.totalPrice.toFixed(2)).toBe('1200.00');
+    expect(totals.totalCost.toFixed(2)).toBe('140.00');
+    expect(totals.profit.toFixed(2)).toBe('1060.00');
+  });
+
+  it('ignores sale prices left on the lines', () => {
+    const totals = computeTotals(
+      [{ salePrice: 999, costPrice: 10 }],
+      [],
+      money(1200),
+    );
+    expect(totals.totalPrice.toFixed(2)).toBe('1200.00');
+  });
+
+  it('bases a client commission on the agreed price, a driver one on the cost', () => {
+    const totals = computeTotals(
+      lines,
+      [
+        { kind: CommissionKind.CLIENT_REFERRAL, rate: 10 },
+        { kind: CommissionKind.DRIVER_REFERRAL, driverId: 'd1', rate: 10 },
+      ],
+      money(1200),
+    );
+    expect(totals.commissionAmounts.map((a) => a.toFixed(2))).toEqual([
+      '120.00',
+      '6.00',
+    ]);
+    expect(totals.profit.toFixed(2)).toBe('874.00');
+  });
+
+  it('keeps an agreed price of zero apart from "none given"', () => {
+    expect(agreedPriceFor(BookingType.PACKAGE, 0)?.toFixed(2)).toBe('0.00');
+    expect(agreedPriceFor(BookingType.PACKAGE, null)).toBeNull();
+    expect(agreedPriceFor(BookingType.PACKAGE, undefined)).toBeNull();
+  });
+
+  it.each([BookingType.HOTEL, BookingType.TOUR, BookingType.TRANSFER])(
+    'does not apply to %s bookings',
+    (type) => expect(agreedPriceFor(type, 500)).toBeNull(),
+  );
 });
 
 describe('money', () => {

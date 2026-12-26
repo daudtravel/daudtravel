@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "./currency.types";
 import type { OwnerRef } from "./partners.types";
 
 export const VEHICLE_TYPES = [
@@ -32,6 +33,8 @@ export interface VehicleSummary {
 }
 
 export interface Vehicle extends VehicleSummary {
+  /** Back office only. */
+  photos: string[];
   color: string | null;
   notes: string | null;
   driverId: string | null;
@@ -51,6 +54,7 @@ export interface VehicleOption {
   seats: number;
   plateNumber: string | null;
   driverId: string | null;
+  ownership: VehicleOwnership;
 }
 
 export interface VehiclePayload {
@@ -162,5 +166,7 @@ export interface DriverMonthly {
   availableYears: number[];
   months: DriverMonth[];
   totals: { transferJobs: number; transferRevenue: number };
+  /** From bookings; per currency, never converted or added together. */
+  tips: { month: number; currency: CurrencyCode; amount: number }[];
   jobs: DriverMonthlyJob[];
 }

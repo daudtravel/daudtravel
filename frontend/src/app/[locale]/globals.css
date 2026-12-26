@@ -119,6 +119,19 @@ html.admin-mode body {
   width: auto;
 }
 
+/* iPhones give date boxes a width of their own, which pushed them out of
+   their card, and centre the text inside. */
+html.admin-mode input[type="date"] {
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html.admin-mode input[type="date"]::-webkit-date-and-time-value {
+  text-align: start;
+}
+
 .admin-theme input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.6;
@@ -135,21 +148,42 @@ html.admin-mode body {
     background: #fff !important;
   }
 
+  /* Everything is sized in rem: a normal record fits one sheet this way */
+  html.admin-mode {
+    font-size: 13px;
+  }
+
   .admin-theme {
     font-size: 11px;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
+  /* Wide tables scroll on screen; on paper that cut off the last columns */
   .admin-theme table {
     width: 100%;
+    min-width: 0 !important;
+  }
+
+  .admin-theme :has(> table) {
+    overflow: visible !important;
+  }
+
+  .admin-theme table :is(th, td) {
+    padding: 4px 6px !important;
   }
 
   .admin-theme thead {
     display: table-header-group;
   }
 
+  /* The total belongs under the last row, not at the foot of every sheet */
+  .admin-theme tfoot {
+    display: table-row-group;
+  }
+
   .admin-theme tr,
+  .admin-theme li,
   .admin-theme .print-avoid-break {
     break-inside: avoid;
     page-break-inside: avoid;

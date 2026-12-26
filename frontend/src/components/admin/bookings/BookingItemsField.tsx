@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { Input } from "@/src/components/ui/input";
 import { Button } from "@/src/components/ui/button";
+import { Textarea } from "@/src/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -15,14 +16,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/src/components/ui/select";
+import DecimalInput from "@/src/components/admin/form/DecimalInput";
 import { adminInputClass } from "@/src/components/admin/form/FormFields";
 import { useHotelOptions } from "@/src/hooks/admin/useHotels";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
+import type { VehicleOption } from "@/src/types/admin/drivers.types";
 import { useVehicleOptions } from "@/src/hooks/admin/useVehicles";
-import { useAdminTours } from "@/src/hooks/admin/useAdminLists";
+import { useTourOptions } from "@/src/hooks/admin/useAdminLists";
+import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { useRoomTypeLabel } from "@/src/hooks/useRoomTypeLabel";
-import { usePermissions } from "@/src/components/admin/access/usePermissions";
 import { fullName, formatNumber } from "@/src/utlis/admin/format";
+import { PROGRAM_MAX_LENGTH, tourProgram } from "@/src/utlis/admin/tourProgram";
 import { pickLocalization } from "@/src/types/admin/website.types";
 import {
   CUSTOM_ROOM_TYPE_MAX_LENGTH,
@@ -42,6 +46,7 @@ import {
   type BookingType,
 } from "@/src/types/admin/bookings.types";
 import { cn } from "@/src/utlis/cn";
+import VehicleConflicts from "./VehicleConflicts";
 
 export const emptyItem = (type: BookingItemType): BookingItemPayload => ({
   type,
@@ -67,6 +72,8 @@ export function presetItems(type: BookingType): BookingItemPayload[] {
         emptyItem("INSURANCE"),
         emptyItem("SIM_CARD"),
       ];
+    case "RENTAL":
+      return [emptyItem("VEHICLE")];
     default:
       return [emptyItem("OTHER")];
   }
@@ -239,14 +246,114 @@ function RoomTypeField({
   );
 }
 
+/**
+ * The line's hotel: one from the directory, or "Not in the list…" with a text
+ * box. `hotelName` is null unless the box is open ("" while it is empty).
+ */
+function HotelField({
+  item,
+  hotels,
+  onSelect,
+  onChange,
+  disabled,
+  className,
+}: {
+  item: BookingItemPayload;
+  hotels: HotelOption[];
+  onSelect: (hotelId: string) => void;
+  onChange: (patch: Partial<BookingItemPayload>) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("admin");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const focusInput = useRef(false);
+  const typed = !item.hotelId && typeof item.hotelName === "string";
+
+  return (
+    <div className={className}>
+      <label className="block">
+        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+          {t("nav.hotels")}
+        </span>
+        <Select
+          value={item.hotelId ?? (typed ? "__custom__" : "__none__")}
+          onValueChange={(next) => {
+            if (next === "__custom__") {
+              focusInput.current = true;
+              onChange({ hotelId: null, hotelName: "" });
+            } else {
+              onSelect(next === "__none__" ? "" : next);
+            }
+          }}
+          onOpenChange={(open) => {
+            if (open) focusInput.current = false;
+          }}
+          disabled={disabled}
+        >
+          <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent
+            className="max-h-72"
+            onCloseAutoFocus={(event) => {
+              // After "Not in the list…" the cursor goes to the new box
+              if (!focusInput.current) return;
+              focusInput.current = false;
+              event.preventDefault();
+              inputRef.current?.focus();
+            }}
+          >
+            <SelectItem value="__none__">{t("bookings.noHotel")}</SelectItem>
+            <SelectItem value="__custom__">
+              {t("bookings.hotelCustom")}
+            </SelectItem>
+            <SelectSeparator />
+            {hotels.map((hotel) => (
+              <SelectItem key={hotel.id} value={hotel.id}>
+                {hotel.name} · {hotel.city}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </label>
+      {typed && (
+        <Input
+          ref={inputRef}
+          value={item.hotelName ?? ""}
+          onChange={(e) => onChange({ hotelName: e.target.value })}
+          onBlur={() => {
+            const name = item.hotelName?.trim();
+            if (name && !item.title.trim()) onChange({ title: name });
+          }}
+          placeholder={t("bookings.hotelCustomPlaceholder")}
+          aria-label={t("bookings.hotelCustomPlaceholder")}
+          maxLength={160}
+          dir="auto"
+          disabled={disabled}
+          className={cn(adminInputClass, "mt-2 h-10 bg-white")}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function BookingItemsField({
   bookingType,
   value,
   onChange,
   currency,
   disabled,
+  bookingId,
+  startDate,
+  endDate,
 }: {
   bookingType: BookingType;
+  /** Of the booking: a rented car is out for all of it. */
+  startDate: string;
+  endDate: string;
+  /** Once saved, so it isn't reported as clashing with itself. */
+  bookingId?: string;
   value: BookingItemPayload[];
   onChange: (value: BookingItemPayload[]) => void;
   currency: string;
@@ -254,15 +361,18 @@ export default function BookingItemsField({
 }) {
   const t = useTranslations("admin");
   const locale = useLocale();
-  const { can } = usePermissions();
+  const duration = useDurationLabel();
 
   const hotels = useHotelOptions();
   const drivers = useDriverOptions();
   const vehicles = useVehicleOptions();
-  const tours = useAdminTours({ limit: 100, sortBy: "createdAt" });
-  const canSeeTours = can("WEBSITE");
+  const tours = useTourOptions();
 
   const allowed = ALLOWED_ITEM_TYPES[bookingType];
+  // A package has one price for everything, so its lines only have a cost
+  const costsOnly = bookingType === "PACKAGE";
+  // The car goes without a driver, on the dates of the booking
+  const isRental = bookingType === "RENTAL";
 
   const update = (index: number, patch: Partial<BookingItemPayload>) =>
     onChange(value.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -285,7 +395,10 @@ export default function BookingItemsField({
   const onHotelChange = (index: number, hotelId: string) => {
     const hotel = hotels.data?.find((h) => h.id === hotelId);
     const item = value[index];
-    const patch: Partial<BookingItemPayload> = { hotelId: hotelId || null };
+    const patch: Partial<BookingItemPayload> = {
+      hotelId: hotelId || null,
+      hotelName: null,
+    };
     if (hotel) {
       if (!item.title.trim()) patch.title = hotel.name;
       const sale = Number(item.salePrice ?? 0);
@@ -321,29 +434,104 @@ export default function BookingItemsField({
     update(index, patch);
   };
 
+  /** Whose car it is, so our own and a driver's aren't mixed up. */
+  const ownerOf = (vehicle: VehicleOption) => {
+    const driver = drivers.data?.find((d) => d.id === vehicle.driverId);
+    return vehicle.ownership === "DRIVER" && driver
+      ? fullName(driver)
+      : t(`vehicles.ownerships.${vehicle.ownership}`);
+  };
+
+  /** A rented car names its own line. */
+  const onVehicleChange = (index: number, vehicleId: string | null) => {
+    const vehicle = vehicles.data?.find((v) => v.id === vehicleId);
+    const patch: Partial<BookingItemPayload> = { vehicleId };
+    if (isRental && vehicle && !value[index].title.trim()) {
+      patch.title = `${vehicle.brand} ${vehicle.model}`;
+    }
+    update(index, patch);
+  };
+
+  const tourText = (tourId: string | null | undefined) =>
+    pickLocalization(
+      tours.data?.find((tour) => tour.id === tourId)?.localizations,
+      locale
+    );
+
+  /** Choosing a tour copies its programme, unless someone wrote their own. */
+  const onTourChange = (index: number, tourId: string | null) => {
+    const item = value[index];
+    const tour = tourText(tourId);
+    const patch: Partial<BookingItemPayload> = { tourId };
+    if (tour?.name && !item.title.trim()) patch.title = tour.name;
+    const written = item.program?.trim();
+    if (!written || written === tourProgram(tourText(item.tourId))) {
+      patch.program = tourProgram(tour) || null;
+    }
+    update(index, patch);
+  };
+
   const numberInput = (
     index: number,
-    field: "salePrice" | "costPrice",
+    field: "salePrice" | "costPrice" | "tipAmount",
     label: string
   ) => (
     <label className="block">
       <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
         {label} ({currency})
       </span>
-      <Input
-        value={value[index][field] ?? ""}
-        onChange={(e) => {
-          const raw = e.target.value.replace(",", ".");
-          update(index, {
-            [field]: raw.trim() === "" ? null : Number(raw),
-          } as Partial<BookingItemPayload>);
-        }}
-        inputMode="decimal"
+      <DecimalInput
+        value={value[index][field]}
+        onChange={(amount) => update(index, { [field]: amount })}
         disabled={disabled}
         className={cn(adminInputClass, "h-10 text-end tabular-nums")}
       />
     </label>
   );
+
+  /** First and last day of a line that isn't a hotel stay. */
+  const serviceDates = (index: number) => {
+    const item = value[index];
+    const length = duration(
+      item.serviceDate,
+      item.endDate,
+      item.type === "TOUR" ? undefined : "days"
+    );
+    return (
+      <>
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+            {t("bookings.serviceDate")}
+          </span>
+          <Input
+            type="date"
+            value={item.serviceDate ?? ""}
+            onChange={(e) =>
+              update(index, { serviceDate: e.target.value || null })
+            }
+            disabled={disabled}
+            className={cn(adminInputClass, "h-10 bg-white")}
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+            {t("bookings.endDate")}
+          </span>
+          <Input
+            type="date"
+            value={item.endDate ?? ""}
+            min={item.serviceDate ?? undefined}
+            onChange={(e) => update(index, { endDate: e.target.value || null })}
+            disabled={disabled}
+            className={cn(adminInputClass, "h-10 bg-white")}
+          />
+          {length && (
+            <span className="mt-1 block text-xs text-gray-500">{length}</span>
+          )}
+        </label>
+      </>
+    );
+  };
 
   return (
     <div className="space-y-3">
@@ -431,32 +619,14 @@ export default function BookingItemsField({
             {/* Fields that depend on what the line is */}
             {item.type === "HOTEL" && (
               <div className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
-                <label className="block sm:col-span-2 lg:col-span-3">
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {t("nav.hotels")}
-                  </span>
-                  <Select
-                    value={item.hotelId ?? "__none__"}
-                    onValueChange={(next) =>
-                      onHotelChange(index, next === "__none__" ? "" : next)
-                    }
-                    disabled={disabled}
-                  >
-                    <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      <SelectItem value="__none__">
-                        {t("bookings.noHotel")}
-                      </SelectItem>
-                      {(hotels.data ?? []).map((hotel) => (
-                        <SelectItem key={hotel.id} value={hotel.id}>
-                          {hotel.name} · {hotel.city}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
+                <HotelField
+                  item={item}
+                  hotels={hotels.data ?? []}
+                  onSelect={(hotelId) => onHotelChange(index, hotelId)}
+                  onChange={(patch) => update(index, patch)}
+                  disabled={disabled}
+                  className="sm:col-span-2 lg:col-span-3"
+                />
                 <RoomTypeField
                   value={item.roomType}
                   hotel={hotels.data?.find((h) => h.id === item.hotelId)}
@@ -499,12 +669,18 @@ export default function BookingItemsField({
                   <Input
                     type="date"
                     value={item.checkOut ?? ""}
+                    min={item.checkIn ?? undefined}
                     onChange={(e) =>
                       update(index, { checkOut: e.target.value || null })
                     }
                     disabled={disabled}
                     className={cn(adminInputClass, "h-10 bg-white")}
                   />
+                  {item.checkOut && (
+                    <span className="mt-1 block text-xs text-gray-500">
+                      {duration(item.checkIn, item.checkOut, "nights")}
+                    </span>
+                  )}
                 </label>
               </div>
             )}
@@ -514,32 +690,34 @@ export default function BookingItemsField({
               item.type === "TOUR" ||
               item.type === "GUIDE") && (
               <div className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <label className="block">
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {t("vehicles.driver")}
-                  </span>
-                  <Select
-                    value={item.driverId ?? "__none__"}
-                    onValueChange={(next) =>
-                      onDriverChange(index, next === "__none__" ? "" : next)
-                    }
-                    disabled={disabled}
-                  >
-                    <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      <SelectItem value="__none__">
-                        {t("vehicles.noDriver")}
-                      </SelectItem>
-                      {(drivers.data ?? []).map((driver) => (
-                        <SelectItem key={driver.id} value={driver.id}>
-                          {fullName(driver)}
+                {!isRental && (
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      {t("vehicles.driver")}
+                    </span>
+                    <Select
+                      value={item.driverId ?? "__none__"}
+                      onValueChange={(next) =>
+                        onDriverChange(index, next === "__none__" ? "" : next)
+                      }
+                      disabled={disabled}
+                    >
+                      <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        <SelectItem value="__none__">
+                          {t("vehicles.noDriver")}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
+                        {(drivers.data ?? []).map((driver) => (
+                          <SelectItem key={driver.id} value={driver.id}>
+                            {fullName(driver)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                )}
                 <label className="block">
                   <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
                     {t("vehicles.vehicle")}
@@ -547,9 +725,7 @@ export default function BookingItemsField({
                   <Select
                     value={item.vehicleId ?? "__none__"}
                     onValueChange={(next) =>
-                      update(index, {
-                        vehicleId: next === "__none__" ? null : next,
-                      })
+                      onVehicleChange(index, next === "__none__" ? null : next)
                     }
                     disabled={disabled}
                   >
@@ -558,45 +734,40 @@ export default function BookingItemsField({
                     </SelectTrigger>
                     <SelectContent className="max-h-72">
                       <SelectItem value="__none__">
-                        {t("bookings.noVehicle")}
+                        {t(
+                          isRental ? "rental.notInList" : "bookings.noVehicle"
+                        )}
                       </SelectItem>
                       {(vehicles.data ?? [])
                         .filter(
                           (vehicle) =>
-                            !item.driverId || vehicle.driverId === item.driverId
+                            isRental ||
+                            !item.driverId ||
+                            vehicle.driverId === item.driverId ||
+                            // A company car has no driver of its own
+                            !vehicle.driverId ||
+                            vehicle.id === item.vehicleId
                         )
                         .map((vehicle) => (
                           <SelectItem key={vehicle.id} value={vehicle.id}>
                             {vehicle.brand} {vehicle.model}
                             {vehicle.year ? ` · ${vehicle.year}` : ""}
+                            {isRental && ` · ${ownerOf(vehicle)}`}
                           </SelectItem>
                         ))}
                     </SelectContent>
                   </Select>
                 </label>
-                {item.type === "TOUR" && canSeeTours && (
+                {item.type === "TOUR" && (
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
                       {t("nav.websiteTours")}
                     </span>
                     <Select
                       value={item.tourId ?? "__none__"}
-                      onValueChange={(next) => {
-                        const tourId = next === "__none__" ? null : next;
-                        const tour = tours.data?.data.find(
-                          (row) => row.id === tourId
-                        );
-                        const name = pickLocalization(
-                          tour?.localizations,
-                          locale
-                        )?.name;
-                        update(index, {
-                          tourId,
-                          ...(name && !item.title.trim()
-                            ? { title: name }
-                            : {}),
-                        });
-                      }}
+                      onValueChange={(next) =>
+                        onTourChange(index, next === "__none__" ? null : next)
+                      }
                       disabled={disabled}
                     >
                       <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
@@ -606,7 +777,7 @@ export default function BookingItemsField({
                         <SelectItem value="__none__">
                           {t("bookings.noTour")}
                         </SelectItem>
-                        {(tours.data?.data ?? []).map((tour) => (
+                        {(tours.data ?? []).map((tour) => (
                           <SelectItem key={tour.id} value={tour.id}>
                             {pickLocalization(tour.localizations, locale)
                               ?.name ?? tour.id}
@@ -616,20 +787,72 @@ export default function BookingItemsField({
                     </Select>
                   </label>
                 )}
-                <label className="block">
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {t("bookings.serviceDate")}
-                  </span>
-                  <Input
-                    type="date"
-                    value={item.serviceDate ?? ""}
-                    onChange={(e) =>
-                      update(index, { serviceDate: e.target.value || null })
-                    }
-                    disabled={disabled}
-                    className={cn(adminInputClass, "h-10 bg-white")}
-                  />
-                </label>
+                {!isRental && serviceDates(index)}
+                {!isRental && item.driverId && (
+                  <div>
+                    {numberInput(index, "tipAmount", t("bookings.tip"))}
+                    <p className="mt-1 text-xs text-gray-500">
+                      {t("bookings.tipHint")}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+            {item.vehicleId && (
+              <div className="mb-2 empty:hidden">
+                {/* A rental needs the car to itself; other trips can share it */}
+                <VehicleConflicts
+                  vehicleId={item.vehicleId}
+                  from={isRental ? startDate : item.serviceDate || startDate}
+                  to={
+                    isRental
+                      ? endDate
+                      : item.endDate || (item.serviceDate ? null : endDate)
+                  }
+                  excludeId={bookingId}
+                  type={isRental ? undefined : "RENTAL"}
+                />
+              </div>
+            )}
+
+            {/* Also on a line that was a tour before its type changed */}
+            {(item.type === "TOUR" || item.program) && (
+              <div className="mb-2">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor={`item-program-${index}`}
+                    className="text-xs font-semibold uppercase tracking-wide text-gray-500"
+                  >
+                    {t("bookings.program")}
+                  </label>
+                  {item.tourId &&
+                    tourProgram(tourText(item.tourId)) !==
+                      (item.program?.trim() ?? "") && (
+                      <button
+                        type="button"
+                        disabled={disabled || !tours.data}
+                        onClick={() =>
+                          update(index, {
+                            program: tourProgram(tourText(item.tourId)) || null,
+                          })
+                        }
+                        className="text-xs font-semibold text-brand-green hover:underline disabled:opacity-50"
+                      >
+                        {t("bookings.programFromTour")}
+                      </button>
+                    )}
+                </div>
+                <Textarea
+                  id={`item-program-${index}`}
+                  value={item.program ?? ""}
+                  onChange={(e) => update(index, { program: e.target.value })}
+                  placeholder={t("bookings.programHint")}
+                  rows={item.program ? 6 : 2}
+                  maxLength={PROGRAM_MAX_LENGTH}
+                  dir="auto"
+                  disabled={disabled}
+                  className="rounded-xl border-gray-200 bg-white"
+                />
               </div>
             )}
 
@@ -637,45 +860,35 @@ export default function BookingItemsField({
               item.type === "SIM_CARD" ||
               item.type === "OTHER") && (
               <div className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <label className="block">
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {t("bookings.serviceDate")}
-                  </span>
-                  <Input
-                    type="date"
-                    value={item.serviceDate ?? ""}
-                    onChange={(e) =>
-                      update(index, { serviceDate: e.target.value || null })
-                    }
-                    disabled={disabled}
-                    className={cn(adminInputClass, "h-10 bg-white")}
-                  />
-                </label>
+                {serviceDates(index)}
               </div>
             )}
 
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {numberInput(index, "salePrice", t("bookings.salePrice"))}
+              {!costsOnly &&
+                numberInput(index, "salePrice", t("bookings.salePrice"))}
               {numberInput(index, "costPrice", t("bookings.costPrice"))}
-              <div className="flex items-end">
-                <p
-                  className={cn(
-                    "w-full rounded-xl border border-dashed px-3 py-2 text-end text-sm font-semibold tabular-nums",
-                    profit < 0
-                      ? "border-red-200 bg-red-50 text-red-600"
-                      : "border-gray-200 text-gray-700"
-                  )}
-                >
-                  <span className="float-start text-xs font-normal uppercase tracking-wide text-gray-400">
-                    {t("bookings.itemProfit")}
-                  </span>
-                  {formatNumber(profit, locale, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </p>
-              </div>
-              <label className="block">
+              {!costsOnly && (
+                <div className="flex items-end">
+                  <p
+                    className={cn(
+                      "w-full rounded-xl border border-dashed px-3 py-2 text-end text-sm font-semibold tabular-nums",
+                      profit < 0
+                        ? "border-red-200 bg-red-50 text-red-600"
+                        : "border-gray-200 text-gray-700"
+                    )}
+                  >
+                    <span className="float-start text-xs font-normal uppercase tracking-wide text-gray-400">
+                      {t("bookings.itemProfit")}
+                    </span>
+                    {formatNumber(profit, locale, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </p>
+                </div>
+              )}
+              <label className={cn("block", costsOnly && "lg:col-span-3")}>
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
                   {t("common.notes")}
                 </span>

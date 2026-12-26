@@ -6,6 +6,8 @@ import {
 import { PermissionModule, Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { AccessService } from '@/access/access.service';
+import { assertNotInUse } from '@/common/utils/in-use.util';
+import { FileUploadService } from '@/common/utils/file-upload.util';
 import type { AuthUser } from '@/access/access.types';
 import {
   buildMeta,
@@ -34,6 +36,7 @@ const VEHICLE_SELECT = {
   ownership: true,
   isActive: true,
   notes: true,
+  photos: true,
   driverId: true,
   createdById: true,
   createdAt: true,
@@ -49,6 +52,7 @@ export class VehiclesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
+    private readonly fileUpload: FileUploadService,
   ) {}
 
   /**
@@ -170,6 +174,7 @@ export class VehiclesService {
         seats: true,
         plateNumber: true,
         driverId: true,
+        ownership: true,
       },
     });
     return { data: rows };
@@ -249,10 +254,61 @@ export class VehiclesService {
     });
   }
 
+  private async loadForEdit(user: AuthUser, id: string) {
+    const vehicle = await this.prisma.vehicle.findUnique({
+      where: { id },
+      select: { createdById: true, photos: true },
+    });
+    if (!vehicle) throw new NotFoundException('NOT_FOUND');
+    this.access.assertRecordAccess(user, MODULE, 'edit', vehicle.createdById);
+    return vehicle;
+  }
+
+  async addPhotos(user: AuthUser, id: string, files: Express.Multer.File[]) {
+    await this.loadForEdit(user, id);
+    if (!files?.length) throw new BadRequestException('NO_PHOTOS');
+
+    const urls: string[] = [];
+    try {
+      for (const file of files) {
+        const base64 = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
+        const uploaded = await this.fileUpload.uploadBase64Image(
+          base64,
+          'vehicles',
+        );
+        urls.push(uploaded.url);
+      }
+      const updated = await this.prisma.vehicle.update({
+        where: { id },
+        data: { photos: { push: urls } },
+        select: { photos: true },
+      });
+      return updated.photos;
+    } catch (error) {
+      // One bad file refuses them all: leave nothing behind
+      await this.fileUpload.deleteFiles(urls);
+      throw error;
+    }
+  }
+
+  async removePhoto(user: AuthUser, id: string, url: string) {
+    const vehicle = await this.loadForEdit(user, id);
+    if (!vehicle.photos.includes(url)) {
+      throw new NotFoundException('PHOTO_NOT_FOUND');
+    }
+    const updated = await this.prisma.vehicle.update({
+      where: { id },
+      data: { photos: vehicle.photos.filter((photo) => photo !== url) },
+      select: { photos: true },
+    });
+    await this.fileUpload.deleteFile(url);
+    return updated.photos;
+  }
+
   async remove(user: AuthUser, id: string) {
     const existing = await this.prisma.vehicle.findUnique({
       where: { id },
-      select: { id: true, createdById: true },
+      select: { id: true, createdById: true, photos: true },
     });
     if (!existing) throw new NotFoundException('NOT_FOUND');
     this.access.assertRecordAccess(
@@ -262,6 +318,13 @@ export class VehiclesService {
       existing.createdById,
     );
 
+    const [bookings, transactions] = await Promise.all([
+      this.prisma.bookingItem.count({ where: { vehicleId: id } }),
+      this.prisma.transaction.count({ where: { vehicleId: id } }),
+    ]);
+    assertNotInUse({ bookings, transactions });
+
     await this.prisma.vehicle.delete({ where: { id } });
+    await this.fileUpload.deleteFiles(existing.photos);
   }
 }

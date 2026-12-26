@@ -1,6 +1,10 @@
 import { cn } from "@/src/utlis/cn";
 
-/** White card used for forms, detail sections and lists. */
+/**
+ * White card used for forms, detail sections and lists. On paper it may run
+ * over two pages: kept whole, a long table jumped to page 2 and left page 1
+ * empty. Its rows never split, and the title stays with what follows it.
+ */
 export default function Panel({
   title,
   description,
@@ -22,12 +26,12 @@ export default function Panel({
     <section
       data-print-card
       className={cn(
-        "rounded-2xl border border-gray-100 bg-white shadow-sm print:break-inside-avoid print:rounded-none print:border-0 print:shadow-none",
+        "rounded-2xl border border-gray-100 bg-white shadow-sm print:rounded-none print:border-0 print:shadow-none",
         className
       )}
     >
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-5 py-4 print:px-0">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-5 py-4 print:break-after-avoid print:px-0 print:py-2">
           <div className="min-w-0">
             {title && (
               <h2 className="text-base font-bold text-gray-900">{title}</h2>
@@ -43,7 +47,7 @@ export default function Panel({
           )}
         </header>
       )}
-      <div className={cn(!noPadding && "p-5 print:px-0", bodyClassName)}>
+      <div className={cn(!noPadding && "p-5 print:px-0 print:py-2", bodyClassName)}>
         {children}
       </div>
     </section>

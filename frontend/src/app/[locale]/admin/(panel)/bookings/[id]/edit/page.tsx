@@ -1,5 +1,6 @@
 import AdminPage from "@/src/components/admin/access/AdminPage";
 import BookingFormView from "@/src/components/admin/bookings/BookingFormView";
+import { BOOKING_MODULES } from "@/src/types/admin/bookings.types";
 
 export default async function Page({
   params,
@@ -10,7 +11,7 @@ export default async function Page({
   return (
     <AdminPage
       requires={{
-        anyOf: ["BOOKINGS_HOTEL", "BOOKINGS_TOUR", "BOOKINGS_PACKAGE"],
+        anyOf: BOOKING_MODULES,
         action: "edit",
       }}
     >

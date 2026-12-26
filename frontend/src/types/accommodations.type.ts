@@ -40,6 +40,8 @@ export interface Accommodation {
   amenities: string[];
   /** Predefined room types (custom ones are per localization). */
   roomTypes?: RoomType[];
+  /** 1–5, public responses of hotels only. */
+  stars?: number | null;
   mainImage: string;
   isPublic: boolean;
   createdAt: Date;

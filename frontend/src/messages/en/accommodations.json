@@ -57,5 +57,6 @@
     "EXECUTIVE_SUITE": "Executive suite",
     "SUITE": "Suite",
     "DELUXE": "Deluxe"
-  }
+  },
+  "stars": "{count}-star hotel"
 }

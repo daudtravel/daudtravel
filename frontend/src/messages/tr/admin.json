@@ -151,7 +151,9 @@
     "assignment": "Atama",
     "isActive": "Aktif araç",
     "isActiveHint": "Pasif araçlar rezervasyonlarda önerilmez",
-    "openDriver": "Şoförü aç"
+    "openDriver": "Şoförü aç",
+    "photos": "Fotoğraflar",
+    "photosHint": "Yalnızca panelde görünür, sitede yayınlanmaz"
   },
   "months": {
     "long": {
@@ -430,7 +432,7 @@
     "vehiclesHint": "Bu şoföre bağlı araçlar",
     "carPhotosHint": "Bu fotoğraflar sitede de gösterilir",
     "noCarPhotos": "Henüz fotoğraf yok",
-    "monthlyHint": "Siteden gelen ve bu şoföre verilen transferler, ay ay",
+    "monthlyHint": "Siteden gelen ve bu şoföre verilen transferler ile rezervasyonlardaki bahşişler, ay ay",
     "transferJobs": "Transferler",
     "transferRevenue": "Gelir",
     "inYear": "{year} yılında",
@@ -808,7 +810,8 @@
     "transactions": "Gelir ve gider",
     "finance": "Mali rapor",
     "catalog": "Fiyat kataloğu",
-    "calendar": "Takvim"
+    "calendar": "Takvim",
+    "myEarnings": "Kazancım"
   },
   "login": {
     "eyebrow": "Yönetim paneli",
@@ -890,7 +893,13 @@
     "preparing": "Hazırlanıyor…",
     "generatedAt": "Yazdırma: {date}",
     "generatedBy": "Hazırlayan: {name}",
-    "filtersApplied": "Filtreler: {filters}"
+    "filtersApplied": "Filtreler: {filters}",
+    "homeScreenTitle": "Yazdırmak için Safari'de açın",
+    "homeScreenText": "iPhone, ana ekrandaki simgeden yazdırmıyor. Kalıcı çözüm: simgeyi silin, Safari'den “Web Uygulaması Olarak Aç” kapalıyken yeniden ekleyin.",
+    "copyLink": "Bağlantıyı kopyala",
+    "linkCopied": "Bağlantı kopyalandı",
+    "copyFailed": "Bağlantı kopyalanamadı",
+    "openInSafari": "Safari'de aç"
   },
   "form": {
     "back": "Geri",
@@ -931,6 +940,7 @@
     "PASSWORD_UNCHANGED": "Yeni şifre mevcut şifreden farklı olmalıdır.",
     "PASSWORD_TOO_WEAK": "Şifre en az 8 karakter olmalı ve harf ile rakam içermelidir.",
     "INVALID_DATE_RANGE": "Başlangıç tarihi bitiş tarihinden önce olmalıdır.",
+    "CHECK_OUT_BEFORE_CHECK_IN": "Çıkış tarihi giriş tarihinden önce olamaz.",
     "INVALID_EMAIL": "Geçerli bir e-posta girin.",
     "RATE_UNAVAILABLE": "Bu para birimi için kur yok. Kurları güncelleyin veya elle girin.",
     "BASE_CURRENCY_RATE": "Ana para biriminin kuru her zaman 1'dir.",
@@ -951,7 +961,11 @@
     "BOOKING_NOT_FOUND": "Rezervasyon bulunamadı.",
     "RANGE_TOO_LONG": "Bu dönem çok uzun (en fazla 62 gün).",
     "ACCOMMODATION_NOT_FOUND": "Web sitesi ilanı bulunamadı.",
-    "ACCOMMODATION_ALREADY_LINKED": "Bu ilan zaten başka bir otele bağlı."
+    "ACCOMMODATION_ALREADY_LINKED": "Bu ilan zaten başka bir otele bağlı.",
+    "USER_ALREADY_LINKED": "Bu kullanıcı başka bir ortağa bağlı.",
+    "RENTAL_NEEDS_ONE_VEHICLE": "Araç kiralamada tam bir araç satırı olmalı. İki araç için iki kayıt açın.",
+    "RENTAL_END_DATE_REQUIRED": "Kiralamanın bitiş tarihini girin.",
+    "RETURN_MILEAGE_TOO_LOW": "İade kilometresi teslim kilometresinden küçük olamaz."
   },
   "users": {
     "title": "Kullanıcılar",
@@ -1070,7 +1084,8 @@
     "CALENDAR": "Takvim",
     "CURRENCY": "Döviz kurları",
     "WEBSITE": "Site içeriği",
-    "ONLINE_ORDERS": "Çevrimiçi siparişler ve ödemeler"
+    "ONLINE_ORDERS": "Çevrimiçi siparişler ve ödemeler",
+    "BOOKINGS_RENTAL": "Araç kiralama"
   },
   "moduleHints": {
     "BOOKINGS_HOTEL": "Otel rezervasyonları, odalar, komisyonlar",
@@ -1085,7 +1100,8 @@
     "CALENDAR": "Takvim notları ve program",
     "CURRENCY": "Döviz kurları (görüntüleme / güncelleme)",
     "WEBSITE": "Sitedeki turlar, transferler, oteller, SSS, videolar, ödeme bağlantıları",
-    "ONLINE_ORDERS": "Siteden gelen siparişler, ödemeler ve sigorta başvuruları"
+    "ONLINE_ORDERS": "Siteden gelen siparişler, ödemeler ve sigorta başvuruları",
+    "BOOKINGS_RENTAL": "Şoförsüz araç kiralama, depozito, teslim ve iade"
   },
   "profile": {
     "title": "Profilim",
@@ -1203,7 +1219,10 @@
       "DRIVER": "Şoför",
       "INDIVIDUAL": "Bireysel",
       "OTHER": "Diğer"
-    }
+    },
+    "user": "Panel kullanıcısı",
+    "userHint": "Bu ortak bir çalışansa hesabını seçin; komisyonlarını \"Kazancım\" sayfasında görür.",
+    "noUser": "Bağlı değil"
   },
   "hotels": {
     "subtitle": "Otel rehberi: fiyatlar, komisyon ve iletişim numaraları",
@@ -1300,7 +1319,7 @@
     "deleteTitle": "Rezervasyon silinsin mi?",
     "deleteText": "{number} ve tüm satırları silinecek. Bu işlem geri alınamaz.",
     "statusChanged": "Durum değiştirildi",
-    "searchPlaceholder": "Numara, turist, telefon veya nota göre ara…",
+    "searchPlaceholder": "Numara, turist, şoför, getiren, otel veya nota göre ara…",
     "number": "Numara",
     "dates": "Tarihler",
     "items": "Satırlar",
@@ -1323,7 +1342,8 @@
       "HOTEL": "Otel",
       "TOUR": "Tur",
       "TRANSFER": "Transfer",
-      "PACKAGE": "Paket"
+      "PACKAGE": "Paket",
+      "RENTAL": "Araç kiralama"
     },
     "statuses": {
       "PENDING": "Beklemede",
@@ -1402,6 +1422,8 @@
     "details": "Ayrıntılar",
     "fxRate": "Kur",
     "countLabel": "{count, plural, one {# rezervasyon} other {# rezervasyon}}",
+    "voucher": "Voucher",
+    "voucherHint": "Müşteri nüshası: maliyet, kâr ve komisyon asla yer almaz.",
     "printVoucher": "Voucher yazdır",
     "printInternal": "Ofis çıktısı",
     "roomType": "Oda tipi",
@@ -1409,7 +1431,27 @@
     "roomTypeAtHotel": "Bu otelde",
     "roomTypeOther": "Diğer tipler",
     "roomTypeCustom": "Başka…",
-    "roomTypeCustomPlaceholder": "Oda tipini yazın"
+    "roomTypeCustomPlaceholder": "Oda tipini yazın",
+    "agreedPrice": "Anlaşılan fiyat",
+    "agreedPriceHint": "Paketin tamamı için tek fiyat. Kalan ve kâr bundan hesaplanır.",
+    "agreedPriceConverted": "Bu paket satır fiyatlarıyla kaydedilmişti. Toplamı tek fiyat olarak alındı, tutar aynı.",
+    "packageFormHint": "Paketin tek fiyatını ve her satırın bize maliyetini girin.",
+    "enteredBy": "Kaydı giren",
+    "lineNotes": "Satır notları",
+    "voucherOptions": "Voucher'da neler görünsün?",
+    "voucherOptionsHint": "Seçiminiz bu tarayıcıda hatırlanır. Notlarda iç bilgi olabilir; açmadan önce okuyun.",
+    "commissionIncluded": "komisyon: {amount}",
+    "showCurrency": "Yalnızca {currency} rezervasyonlarını göster",
+    "showAllCurrencies": "Tüm para birimlerini göster",
+    "nightCount": "{count, plural, other {# gece}}",
+    "dayCount": "{count, plural, other {# gün}}",
+    "hotelCustom": "Listede yok, elle yaz…",
+    "hotelCustomPlaceholder": "Otelin adı",
+    "program": "Tur programı",
+    "programHint": "Tur seçilince kendiliğinden dolar, müşteriye giden çıktıda görünür",
+    "programFromTour": "Turdan yeniden al",
+    "tip": "Bahşiş",
+    "tipHint": "Şoföre kalır; toplama, gidere ve kâra karışmaz"
   },
   "transactions": {
     "subtitle": "Ofisin kazandığı ve harcadığı",
@@ -1490,7 +1532,9 @@
     "unpaid": "{amount} ödenmedi",
     "byCurrency": "Para birimine göre",
     "byCurrencyHint": "Rezervasyon tutarları anlaşılan para biriminde",
-    "rateNote": "Bugünkü kurla çevrildi: 1 {currency} = {rate} GEL"
+    "rateNote": "Bugünkü kurla çevrildi: 1 {currency} = {rate} GEL",
+    "packageCost": "paketlerde maliyet: {amount}",
+    "packageCostHint": "Tek fiyatla satılan paketlerin geliri “Paket” satırındadır; otel ve araçlarda yalnızca maliyeti görünür."
   },
   "catalog": {
     "subtitle": "Verdiğiniz fiyatlar ve bize maliyetleri",
@@ -1525,6 +1569,8 @@
     "ownCurrency": "Kendi para birimi",
     "printTitle": "Fiyat kataloğu",
     "printClient": "Müşteri sürümü",
+    "clientVersionNote": "Müşteri sürümü: maliyet ve marj gizli.",
+    "showCosts": "Maliyetleri göster",
     "printInternal": "İç sürüm",
     "categories": {
       "TOUR": "Turlar",
@@ -1579,7 +1625,40 @@
       "CHECK_IN": "Giriş",
       "CHECK_OUT": "Çıkış",
       "TOUR_ORDER": "Tur siparişi",
-      "TRANSFER_ORDER": "Transfer siparişi"
+      "TRANSFER_ORDER": "Transfer siparişi",
+      "SERVICE_END": "Hizmet bitişi"
     }
+  },
+  "earnings": {
+    "subtitle": "Girdiğiniz veya komisyon aldığınız rezervasyonlar. Ay, turun başlangıç tarihine göredir.",
+    "earned": "Komisyonum",
+    "unpaidTotal": "Tüm aylardan kalan: {amount}",
+    "enteredByOther": "başkası girdi",
+    "notLinked": "Hesabınız bir ortak kaydına bağlı değil, bu yüzden komisyon 0 görünüyor. Yönetici, Ortaklar sayfasında kaydınızı hesabınıza bağlayabilir.",
+    "cannotOpen": "Bu rezervasyonu açma yetkiniz yok.",
+    "empty": "Bu ay rezervasyon yok"
+  },
+  "rental": {
+    "title": "Kiralama bilgileri",
+    "formHint": "Araç sahibi ve ofis notları voucher'da görünmez.",
+    "owner": "Aracın sahibi",
+    "ownerPlaceholder": "Başkasından alınan araç için",
+    "ownerPhone": "Sahibin telefonu",
+    "notInList": "Listede yok",
+    "plate": "Plaka",
+    "deposit": "Depozito",
+    "depositHint": "Gelir sayılmaz, toplama eklenmez.",
+    "depositHeld": "Bizde",
+    "depositReturned": "İade edildi",
+    "handover": "Teslim",
+    "return": "İade",
+    "when": "Tarih ve saat",
+    "date": "Tarih",
+    "time": "Saat",
+    "place": "Yer",
+    "mileage": "Kilometre",
+    "fuel": "Yakıt",
+    "officeNotes": "Ofis notu",
+    "conflictTitle": "Bu araç bu tarihlerde başka bir kayıtta da var. Yine de kaydedebilirsiniz."
   }
 }

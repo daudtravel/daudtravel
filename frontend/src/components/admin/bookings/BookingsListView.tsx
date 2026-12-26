@@ -1,9 +1,17 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Eye,
+  Handshake,
+  Pencil,
+  Plus,
+  Trash2,
+  Truck,
+  UserPen,
+} from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { Badge } from "@/src/components/ui/badge";
 import PageHeader from "@/src/components/admin/common/PageHeader";
@@ -25,6 +33,7 @@ import {
   useBookings,
   useDeleteBooking,
 } from "@/src/hooks/admin/useBookings";
+import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { useHotelOptions } from "@/src/hooks/admin/useHotels";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
 import { usePartnerOptions } from "@/src/hooks/admin/usePartners";
@@ -36,12 +45,14 @@ import {
   formatNumber,
   fullName,
 } from "@/src/utlis/admin/format";
+import { balanceTone, PAID_TONE } from "@/src/utlis/admin/amountTone";
 import { useApiErrorMessage } from "@/src/utlis/admin/errors";
 import { adminPaths } from "@/src/utlis/admin/paths";
 import { useRouter } from "@/src/i18n/routing";
 import { CURRENCIES } from "@/src/types/admin/currency.types";
 import {
   BOOKING_STATUSES,
+  BOOKING_MODULES,
   BOOKING_TYPES,
   PAYMENT_STATES,
   type Booking,
@@ -64,6 +75,51 @@ const FILTERS = [
   "dateTo",
 ] as const;
 
+/** Who entered the booking, who drives and who sent the client. */
+function BookingPeople({ booking }: { booking: Booking }) {
+  const t = useTranslations("admin");
+  const drivers = [
+    ...new Map(
+      booking.items.flatMap((item) =>
+        item.driver ? [[item.driver.id, fullName(item.driver)] as const] : []
+      )
+    ).values(),
+  ];
+  const people = [
+    {
+      key: "enteredBy",
+      icon: UserPen,
+      label: t("bookings.enteredBy"),
+      name: booking.createdBy ? fullName(booking.createdBy) : "",
+    },
+    {
+      key: "driver",
+      icon: Truck,
+      label: t("vehicles.driver"),
+      name: drivers.join(", "),
+    },
+    {
+      key: "referrer",
+      icon: Handshake,
+      label: t("bookings.referrer"),
+      name: booking.referrer?.name ?? "",
+    },
+  ].filter((person) => person.name);
+  if (!people.length) return null;
+
+  return (
+    <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-600">
+      {people.map(({ key, icon: Icon, label, name }) => (
+        <li key={key} title={label} className="flex items-center gap-1">
+          <Icon className="h-3 w-3 shrink-0 text-gray-400" aria-hidden />
+          <span className="sr-only">{label}: </span>
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function BookingsListView() {
   const t = useTranslations("admin");
   const locale = useLocale();
@@ -73,33 +129,29 @@ export default function BookingsListView() {
 
   const list = useListQuery({ filters: FILTERS, defaultSortBy: "startDate" });
   const { data, isLoading, isError, refetch } = useBookings(list.params);
-  const summary = useBookingSummary(list.params);
+  const duration = useDurationLabel();
+  // The totals per currency double as the currency filter, so they are asked
+  // for without it: otherwise picking one would make the others disappear
+  const summaryParams = useMemo(
+    () => ({ ...list.params, currency: undefined }),
+    [list.params]
+  );
+  const summary = useBookingSummary(summaryParams);
   const deleteBooking = useDeleteBooking();
 
   const hotels = useHotelOptions(can("HOTELS"));
   const drivers = useDriverOptions();
   const partners = usePartnerOptions();
-  const owners = useUsersLookup(
-    true,
-    canAll("BOOKINGS_HOTEL", "view") ||
-      canAll("BOOKINGS_TOUR", "view") ||
-      canAll("BOOKINGS_PACKAGE", "view")
+  const canFilterOwner = BOOKING_MODULES.some((module) =>
+    canAll(module, "view")
   );
+  const owners = useUsersLookup(true, canFilterOwner);
 
   const [toDelete, setToDelete] = useState<Booking | null>(null);
 
-  const canCreate =
-    can("BOOKINGS_HOTEL", "create") ||
-    can("BOOKINGS_TOUR", "create") ||
-    can("BOOKINGS_PACKAGE", "create");
-  const canEdit =
-    can("BOOKINGS_HOTEL", "edit") ||
-    can("BOOKINGS_TOUR", "edit") ||
-    can("BOOKINGS_PACKAGE", "edit");
-  const canDelete =
-    can("BOOKINGS_HOTEL", "delete") ||
-    can("BOOKINGS_TOUR", "delete") ||
-    can("BOOKINGS_PACKAGE", "delete");
+  const canCreate = BOOKING_MODULES.some((module) => can(module, "create"));
+  const canEdit = BOOKING_MODULES.some((module) => can(module, "edit"));
+  const canDelete = BOOKING_MODULES.some((module) => can(module, "delete"));
 
   const fetchAll = useCallback(
     (limit: number) => bookingsApi.list({ ...list.params, page: 1, limit }),
@@ -142,6 +194,7 @@ export default function BookingsListView() {
             {t(`bookings.types.${row.type}`)}
             {row.source === "website" ? ` · ${t("bookings.fromWebsite")}` : ""}
           </p>
+          <BookingPeople booking={row} />
         </div>
       ),
     },
@@ -155,6 +208,11 @@ export default function BookingsListView() {
           {row.endDate && (
             <p className="text-xs text-gray-500">
               → {formatDateOnly(row.endDate, locale)}
+            </p>
+          )}
+          {row.endDate && (
+            <p className="text-xs text-gray-500">
+              {duration(row.startDate, row.endDate)}
             </p>
           )}
         </div>
@@ -194,17 +252,12 @@ export default function BookingsListView() {
       ),
     },
     {
-      key: "balanceDue",
-      header: t("bookings.balanceDue"),
+      key: "totalCost",
+      header: t("bookings.costPrice"),
       align: "end",
       cell: (row) => (
-        <span
-          className={cn(
-            "whitespace-nowrap font-semibold tabular-nums",
-            row.balanceDue > 0 ? "text-amber-600" : "text-gray-400"
-          )}
-        >
-          {money(row.balanceDue, row.currency)}
+        <span className="whitespace-nowrap tabular-nums text-gray-600">
+          {money(row.totalCost, row.currency)}
         </span>
       ),
     },
@@ -212,16 +265,42 @@ export default function BookingsListView() {
       key: "profit",
       header: t("bookings.profit"),
       align: "end",
-      hideOnMobile: true,
       cell: (row) => (
-        <span
-          className={cn(
-            "whitespace-nowrap font-semibold tabular-nums",
-            row.profit < 0 ? "text-red-600" : "text-brand-green"
+        <div className="whitespace-nowrap tabular-nums">
+          <p
+            className={cn(
+              "font-semibold",
+              row.profit < 0 ? "text-red-600" : "text-brand-green"
+            )}
+          >
+            {money(row.profit, row.currency)}
+          </p>
+          {/* Otherwise price − cost wouldn't add up to the profit */}
+          {row.totalCommission > 0 && (
+            <p className="text-xs text-gray-500">
+              {t("bookings.commissionIncluded", {
+                amount: money(row.totalCommission, row.currency),
+              })}
+            </p>
           )}
-        >
-          {money(row.profit, row.currency)}
-        </span>
+        </div>
+      ),
+    },
+    {
+      key: "balanceDue",
+      header: t("bookings.balanceDue"),
+      align: "end",
+      cell: (row) => (
+        <div className="whitespace-nowrap tabular-nums">
+          <p className={cn("font-semibold", balanceTone(row.balanceDue))}>
+            {money(row.balanceDue, row.currency)}
+          </p>
+          {row.paidAmount > 0 && (
+            <p className={cn("text-xs", PAID_TONE)}>
+              {t("bookings.paidAmount")}: {money(row.paidAmount, row.currency)}
+            </p>
+          )}
+        </div>
       ),
     },
     {
@@ -232,19 +311,6 @@ export default function BookingsListView() {
           {t(`bookings.statuses.${row.status}`)}
         </Badge>
       ),
-    },
-    {
-      key: "owner",
-      header: t("common.owner"),
-      hideOnMobile: true,
-      cell: (row) =>
-        row.createdBy ? (
-          <span className="text-sm text-gray-600">
-            {fullName(row.createdBy)}
-          </span>
-        ) : (
-          <span className="text-gray-300">—</span>
-        ),
     },
     {
       key: "actions",
@@ -304,48 +370,74 @@ export default function BookingsListView() {
         }
       />
 
-      {/* Totals for the current filters, per currency */}
+      {/* Totals for the current filters, per currency; tapping one lists it */}
       {(summary.data ?? []).length > 0 && (
         <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {summary.data?.map((row) => (
-            <div
+            <button
               key={row.currency}
+              type="button"
               data-print-card
-              className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+              aria-pressed={list.values.currency === row.currency}
+              title={
+                list.values.currency === row.currency
+                  ? t("bookings.showAllCurrencies")
+                  : t("bookings.showCurrency", { currency: row.currency })
+              }
+              onClick={() =>
+                list.setFilter(
+                  "currency",
+                  list.values.currency === row.currency ? "" : row.currency
+                )
+              }
+              className={cn(
+                "rounded-2xl border bg-white p-4 text-start shadow-sm transition-colors hover:border-brand-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green",
+                list.values.currency === row.currency
+                  ? "border-brand-green ring-1 ring-brand-green"
+                  : "border-gray-100"
+              )}
             >
-              <div className="flex items-baseline justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <span className="flex items-baseline justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                   {row.currency}
-                </p>
-                <p className="text-xs text-gray-500">
+                </span>
+                <span className="text-xs text-gray-500">
                   {t("bookings.countLabel", { count: row.count })}
-                </p>
-              </div>
-              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <dt className="text-gray-500">{t("bookings.totalPrice")}</dt>
-                <dd className="text-end font-semibold tabular-nums">
+                </span>
+              </span>
+              <span className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                <span className="text-gray-500">
+                  {t("bookings.totalPrice")}
+                </span>
+                <span className="text-end font-semibold tabular-nums">
                   {money(row.totalPrice, row.currency)}
-                </dd>
-                <dt className="text-gray-500">{t("bookings.balanceDue")}</dt>
-                <dd
+                </span>
+                <span className="text-gray-500">{t("bookings.costPrice")}</span>
+                <span className="text-end font-semibold tabular-nums text-gray-600">
+                  {money(row.totalCost, row.currency)}
+                </span>
+                <span className="text-gray-500">
+                  {t("bookings.balanceDue")}
+                </span>
+                <span
                   className={cn(
                     "text-end font-semibold tabular-nums",
-                    row.balanceDue > 0 ? "text-amber-600" : "text-gray-400"
+                    balanceTone(row.balanceDue)
                   )}
                 >
                   {money(row.balanceDue, row.currency)}
-                </dd>
-                <dt className="text-gray-500">{t("bookings.profit")}</dt>
-                <dd
+                </span>
+                <span className="text-gray-500">{t("bookings.profit")}</span>
+                <span
                   className={cn(
                     "text-end font-semibold tabular-nums",
                     row.profit < 0 ? "text-red-600" : "text-brand-green"
                   )}
                 >
                   {money(row.profit, row.currency)}
-                </dd>
-              </dl>
-            </div>
+                </span>
+              </span>
+            </button>
           ))}
         </div>
       )}
@@ -443,9 +535,7 @@ export default function BookingsListView() {
             { value: "website", label: t("bookings.sources.website") },
           ]}
         />
-        {(canAll("BOOKINGS_HOTEL", "view") ||
-          canAll("BOOKINGS_TOUR", "view") ||
-          canAll("BOOKINGS_PACKAGE", "view")) && (
+        {canFilterOwner && (
           <SelectFilter
             label={t("common.owner")}
             value={list.values.createdById}

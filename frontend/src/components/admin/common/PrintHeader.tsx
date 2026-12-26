@@ -12,9 +12,11 @@ import { formatDateTime, fullName } from "@/src/utlis/admin/format";
 export default function PrintHeader({
   title,
   filters,
+  showAuthor = true,
 }: {
   title: string;
   filters?: string;
+  showAuthor?: boolean;
 }) {
   const t = useTranslations("admin.print");
   const locale = useLocale();
@@ -38,7 +40,9 @@ export default function PrintHeader({
         </div>
         <div className="text-end text-[10px] leading-relaxed text-gray-600">
           {now && <p>{t("generatedAt", { date: formatDateTime(now, locale) })}</p>}
-          {user && <p>{t("generatedBy", { name: fullName(user) })}</p>}
+          {showAuthor && user && (
+            <p>{t("generatedBy", { name: fullName(user) })}</p>
+          )}
         </div>
       </div>
       {title && <h1 className="mt-3 text-lg font-bold text-black">{title}</h1>}

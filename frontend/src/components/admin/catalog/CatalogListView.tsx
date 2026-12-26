@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { FileText, Pencil, Plus, Printer, Trash2 } from "lucide-react";
@@ -77,32 +78,18 @@ export default function CatalogListView() {
   const [editing, setEditing] = useState<CatalogItem | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [toDelete, setToDelete] = useState<CatalogItem | null>(null);
-  /** The client version leaves out what each line costs us. */
-  const [printMode, setPrintMode] = useState<"internal" | "client">("internal");
-  const [printing, setPrinting] = useState(false);
+  /**
+   * The client version leaves out what each line costs us. It stays on screen
+   * until switched back: phones may lay the page out again while the print
+   * sheet is open, so nothing may bring the costs back by itself.
+   */
+  const [clientVersion, setClientVersion] = useState(false);
 
-  useEffect(() => {
-    if (!printing) return;
-    const done = () => {
-      setPrinting(false);
-      setPrintMode("internal");
-    };
-    window.addEventListener("afterprint", done, { once: true });
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => window.print());
-    });
-    return () => {
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
-      window.removeEventListener("afterprint", done);
-    };
-  }, [printing]);
-
-  const print = useCallback((mode: "internal" | "client") => {
-    setPrintMode(mode);
-    setPrinting(true);
-  }, []);
+  const print = (forClient: boolean) => {
+    // The costs must be gone from (or back on) the page before it is printed
+    flushSync(() => setClientVersion(forClient));
+    window.print();
+  };
 
   const confirmDelete = async () => {
     if (!toDelete) return;
@@ -133,8 +120,6 @@ export default function CatalogListView() {
     return [...map.entries()];
   }, [data]);
 
-  const costs = printMode === "client" ? "print:hidden" : undefined;
-
   return (
     <div>
       <PageHeader
@@ -143,11 +128,11 @@ export default function CatalogListView() {
         printTitle={t("catalog.printTitle")}
         actions={
           <>
-            <Button variant="outline" onClick={() => print("client")}>
+            <Button variant="outline" onClick={() => print(true)}>
               <FileText />
               {t("catalog.printClient")}
             </Button>
-            <Button variant="outline" onClick={() => print("internal")}>
+            <Button variant="outline" onClick={() => print(false)}>
               <Printer />
               {t("catalog.printInternal")}
             </Button>
@@ -165,6 +150,19 @@ export default function CatalogListView() {
           </>
         }
       />
+
+      {clientVersion && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-green/30 bg-brand-green-50 px-4 py-2 text-sm text-brand-green print:hidden">
+          <span>{t("catalog.clientVersionNote")}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setClientVersion(false)}
+          >
+            {t("catalog.showCosts")}
+          </Button>
+        </div>
+      )}
 
       <FilterBar
         activeCount={list.activeFilterCount}
@@ -335,12 +333,16 @@ export default function CatalogListView() {
                       <th className="px-5 py-3 text-end">
                         {t("catalog.price")}
                       </th>
-                      <th className={cn("px-5 py-3 text-end", costs)}>
-                        {t("catalog.cost")}
-                      </th>
-                      <th className={cn("px-5 py-3 text-end", costs)}>
-                        {t("catalog.margin")}
-                      </th>
+                      {!clientVersion && (
+                        <>
+                          <th className="px-5 py-3 text-end">
+                            {t("catalog.cost")}
+                          </th>
+                          <th className="px-5 py-3 text-end">
+                            {t("catalog.margin")}
+                          </th>
+                        </>
+                      )}
                       <th className="w-12 px-2 py-3 print:hidden" />
                     </tr>
                   </thead>
@@ -409,33 +411,31 @@ export default function CatalogListView() {
                               </span>
                             )}
                         </td>
-                        <td
-                          className={cn(
-                            "whitespace-nowrap px-5 py-3 text-end tabular-nums text-gray-600",
-                            costs
-                          )}
-                        >
-                          {row.cost !== null ? (
-                            money(row.cost, row.currency)
-                          ) : (
-                            <span className="text-gray-300">—</span>
-                          )}
-                        </td>
-                        <td
-                          className={cn(
-                            "whitespace-nowrap px-5 py-3 text-end font-semibold tabular-nums",
-                            row.margin !== null && row.margin < 0
-                              ? "text-red-600"
-                              : "text-brand-green",
-                            costs
-                          )}
-                        >
-                          {row.margin !== null ? (
-                            money(row.margin, row.currency)
-                          ) : (
-                            <span className="text-gray-300">—</span>
-                          )}
-                        </td>
+                        {!clientVersion && (
+                          <>
+                            <td className="whitespace-nowrap px-5 py-3 text-end tabular-nums text-gray-600">
+                              {row.cost !== null ? (
+                                money(row.cost, row.currency)
+                              ) : (
+                                <span className="text-gray-300">—</span>
+                              )}
+                            </td>
+                            <td
+                              className={cn(
+                                "whitespace-nowrap px-5 py-3 text-end font-semibold tabular-nums",
+                                row.margin !== null && row.margin < 0
+                                  ? "text-red-600"
+                                  : "text-brand-green"
+                              )}
+                            >
+                              {row.margin !== null ? (
+                                money(row.margin, row.currency)
+                              ) : (
+                                <span className="text-gray-300">—</span>
+                              )}
+                            </td>
+                          </>
+                        )}
                         <td className="px-2 py-3 print:hidden">
                           <RowActions
                             actions={[

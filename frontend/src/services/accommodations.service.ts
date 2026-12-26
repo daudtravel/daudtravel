@@ -41,10 +41,11 @@ export const accommodationsService = {
     return response.data;
   },
 
+  /** Back office: hidden listings too, in every language. */
   getByIdAllLocales: async (
     id: string
   ): Promise<GetSingleAccommodationResponse> => {
-    const response = await axiosInstance.get(`/accommodations/${id}`);
+    const response = await axiosInstance.get(`/accommodations/admin/${id}`);
     return response.data;
   },
 

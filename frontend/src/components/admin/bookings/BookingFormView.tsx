@@ -13,10 +13,12 @@ import { Skeleton } from "@/src/components/ui/skeleton";
 import { useRouter } from "@/src/i18n/routing";
 import PageHeader from "@/src/components/admin/common/PageHeader";
 import Panel from "@/src/components/admin/common/Panel";
+import DecimalInput from "@/src/components/admin/form/DecimalInput";
 import SelectField from "@/src/components/admin/form/SelectField";
 import { adminInputClass } from "@/src/components/admin/form/FormFields";
 import { useBooking, useSaveBooking } from "@/src/hooks/admin/useBookings";
 import { bookingsApi } from "@/src/services/admin/bookings.service";
+import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { usePartnerOptions } from "@/src/hooks/admin/usePartners";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
 import { useUsersLookup } from "@/src/hooks/admin/useAccess";
@@ -28,6 +30,11 @@ import {
   todayDateOnly,
 } from "@/src/utlis/admin/format";
 import { computeBookingTotals } from "@/src/utlis/admin/bookingTotals";
+import {
+  balanceTone,
+  PAID_TONE,
+  PRICE_TONE,
+} from "@/src/utlis/admin/amountTone";
 import { adminPaths } from "@/src/utlis/admin/paths";
 import {
   CURRENCIES,
@@ -35,10 +42,13 @@ import {
 } from "@/src/types/admin/currency.types";
 import {
   ALLOWED_ITEM_TYPES,
+  BOOKING_MODULE,
   BOOKING_STATUSES,
   BOOKING_TYPES,
   type BookingCommissionPayload,
   type BookingItemPayload,
+  type BookingRental,
+  type BookingRentalPayload,
   type BookingStatus,
   type BookingType,
 } from "@/src/types/admin/bookings.types";
@@ -46,6 +56,7 @@ import BookingItemsField, { presetItems } from "./BookingItemsField";
 import BookingCommissionsField, {
   emptyCommission,
 } from "./BookingCommissionsField";
+import BookingRentalField, { EMPTY_RENTAL } from "./BookingRentalField";
 import { cn } from "@/src/utlis/cn";
 
 interface FormState {
@@ -60,7 +71,9 @@ interface FormState {
   startDate: string;
   endDate: string;
   currency: CurrencyCode;
-  paidAmount: string;
+  /** Packages only: the one price agreed with the client. */
+  agreedPrice: number | null;
+  paidAmount: number | null;
   paymentMethod: string;
   referrerId: string;
   notes: string;
@@ -79,7 +92,8 @@ const EMPTY: FormState = {
   startDate: todayDateOnly(),
   endDate: "",
   currency: "GEL",
-  paidAmount: "",
+  agreedPrice: null,
+  paidAmount: null,
   paymentMethod: "",
   referrerId: "",
   notes: "",
@@ -113,6 +127,7 @@ export default function BookingFormView({ id }: { id?: string }) {
   const errorMessage = useApiErrorMessage();
   const { can, canAll } = usePermissions();
   const saveBooking = useSaveBooking();
+  const duration = useDurationLabel();
 
   const editing = !!id;
   const { data: booking, isLoading } = useBooking(id ?? "", editing);
@@ -134,6 +149,7 @@ export default function BookingFormView({ id }: { id?: string }) {
   const [commissions, setCommissions] = useState<BookingCommissionPayload[]>(
     []
   );
+  const [rental, setRental] = useState<BookingRentalPayload>(EMPTY_RENTAL);
   const [orderLink, setOrderLink] = useState<{
     tourOrderId?: string;
     transferOrderId?: string;
@@ -142,7 +158,8 @@ export default function BookingFormView({ id }: { id?: string }) {
 
   const partners = usePartnerOptions();
   const drivers = useDriverOptions();
-  const owners = useUsersLookup(false, canAll("BOOKINGS_HOTEL", "edit"));
+  const canAssignOwner = canAll(BOOKING_MODULE[form.type], "edit");
+  const owners = useUsersLookup(false, canAssignOwner);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -162,7 +179,11 @@ export default function BookingFormView({ id }: { id?: string }) {
       startDate: booking.startDate,
       endDate: booking.endDate ?? "",
       currency: booking.currency,
-      paidAmount: String(booking.paidAmount ?? 0),
+      // A package from before the single price keeps its total when it is saved
+      agreedPrice:
+        booking.agreedPrice ??
+        (booking.type === "PACKAGE" ? booking.totalPrice : null),
+      paidAmount: booking.paidAmount,
       paymentMethod: booking.paymentMethod ?? "",
       referrerId: booking.referrerId ?? "",
       notes: booking.notes ?? "",
@@ -174,6 +195,7 @@ export default function BookingFormView({ id }: { id?: string }) {
         type: item.type,
         title: item.title,
         hotelId: item.hotelId,
+        hotelName: item.hotelName,
         roomNumber: item.roomNumber,
         roomType: item.roomType,
         checkIn: item.checkIn,
@@ -182,8 +204,11 @@ export default function BookingFormView({ id }: { id?: string }) {
         driverId: item.driverId,
         vehicleId: item.vehicleId,
         serviceDate: item.serviceDate,
+        endDate: item.endDate,
+        program: item.program,
         salePrice: item.salePrice,
         costPrice: item.costPrice,
+        tipAmount: item.tipAmount,
         supplierPaid: item.supplierPaid,
         notes: item.notes,
       }))
@@ -201,6 +226,12 @@ export default function BookingFormView({ id }: { id?: string }) {
         note: commission.note,
       }))
     );
+    if (booking.rental) {
+      // The date the deposit went back is set by the server
+      const editable: Partial<BookingRental> = { ...booking.rental };
+      delete editable.depositReturnedAt;
+      setRental({ ...EMPTY_RENTAL, ...editable });
+    }
     setOrderLink({
       tourOrderId: booking.tourOrderId ?? undefined,
       transferOrderId: booking.transferOrderId ?? undefined,
@@ -222,7 +253,7 @@ export default function BookingFormView({ id }: { id?: string }) {
       children: String(data.children),
       startDate: data.startDate,
       currency: data.currency,
-      paidAmount: String(data.paidAmount),
+      paidAmount: data.paidAmount,
       status: "CONFIRMED",
     }));
     setItems(data.items);
@@ -237,16 +268,32 @@ export default function BookingFormView({ id }: { id?: string }) {
     if (draft.isError) toast.error(errorMessage(draft.error));
   }, [draft.isError, draft.error, errorMessage]);
 
+  const isPackage = form.type === "PACKAGE";
+  const isRental = form.type === "RENTAL";
   const totals = useMemo(
-    () => computeBookingTotals(items, commissions),
-    [items, commissions]
+    () =>
+      computeBookingTotals(
+        items,
+        commissions,
+        isPackage ? (form.agreedPrice ?? 0) : null
+      ),
+    [items, commissions, isPackage, form.agreedPrice]
   );
-  const paid = Number(form.paidAmount.replace(",", ".")) || 0;
+  const paid = form.paidAmount ?? 0;
   const due = Math.round((totals.totalPrice - paid) * 100) / 100;
 
   /** Switching type resets the preset lines of an empty booking. */
   const onTypeChange = (next: BookingType) => {
-    set("type", next);
+    const lineTotal = computeBookingTotals(items, []).totalPrice;
+    setForm((prev) => ({
+      ...prev,
+      type: next,
+      // Becoming a package: what the lines add up to is the price to start from
+      agreedPrice:
+        next === "PACKAGE"
+          ? (prev.agreedPrice ?? (lineTotal || null))
+          : prev.agreedPrice,
+    }));
     const allowed = ALLOWED_ITEM_TYPES[next];
     const untouched =
       items.length === 0 ||
@@ -257,6 +304,9 @@ export default function BookingFormView({ id }: { id?: string }) {
           !item.costPrice &&
           !item.id &&
           !item.hotelId &&
+          !item.hotelName &&
+          !item.tourId &&
+          !item.program &&
           !item.roomType &&
           !item.roomNumber &&
           !item.checkIn &&
@@ -265,11 +315,19 @@ export default function BookingFormView({ id }: { id?: string }) {
     if (untouched) {
       setItems(presetItems(next));
     } else {
+      // Leaving a package whose lines have no prices: the agreed price moves to
+      // the first line, so the total doesn't silently drop to zero
+      const carried =
+        isPackage && next !== "PACKAGE" && !lineTotal ? form.agreedPrice : null;
       // Keep the lines that still make sense, move the rest to "other"
       setItems(
-        items.map((item) =>
-          allowed.includes(item.type) ? item : { ...item, type: "OTHER" }
-        )
+        items.map((item, index) => ({
+          ...item,
+          type: allowed.includes(item.type) ? item.type : "OTHER",
+          ...(index === 0 && carried ? { salePrice: carried } : {}),
+          // A rented car goes without a driver
+          ...(next === "RENTAL" ? { driverId: null, tipAmount: null } : {}),
+        }))
       );
     }
   };
@@ -338,9 +396,45 @@ export default function BookingFormView({ id }: { id?: string }) {
       toast.error(t("bookings.startDateRequired"));
       return;
     }
+    // YYYY-MM-DD strings sort like the dates they stand for
+    if (form.endDate && form.endDate < form.startDate) {
+      toast.error(t("errors.INVALID_DATE_RANGE"));
+      return;
+    }
     if (items.some((item) => !item.title.trim())) {
       toast.error(t("bookings.itemTitleRequired"));
       return;
+    }
+    const badStay = items.find(
+      (item) => item.checkIn && item.checkOut && item.checkOut < item.checkIn
+    );
+    if (badStay) {
+      toast.error(
+        `${badStay.title.trim()}: ${t("errors.CHECK_OUT_BEFORE_CHECK_IN")}`
+      );
+      return;
+    }
+
+    const badService = items.find(
+      (item) =>
+        item.serviceDate && item.endDate && item.endDate < item.serviceDate
+    );
+    if (badService) {
+      toast.error(
+        `${badService.title.trim()}: ${t("errors.INVALID_DATE_RANGE")}`
+      );
+      return;
+    }
+
+    if (isRental) {
+      if (!form.endDate) {
+        toast.error(t("errors.RENTAL_END_DATE_REQUIRED"));
+        return;
+      }
+      if (items.filter((item) => item.type === "VEHICLE").length !== 1) {
+        toast.error(t("errors.RENTAL_NEEDS_ONE_VEHICLE"));
+        return;
+      }
     }
 
     try {
@@ -358,6 +452,7 @@ export default function BookingFormView({ id }: { id?: string }) {
           startDate: form.startDate,
           endDate: form.endDate || null,
           currency: form.currency,
+          agreedPrice: isPackage ? (form.agreedPrice ?? 0) : null,
           paidAmount: paid,
           paymentMethod: form.paymentMethod.trim() || null,
           referrerId: form.referrerId || null,
@@ -369,7 +464,7 @@ export default function BookingFormView({ id }: { id?: string }) {
           items: items.map((item, index) => ({
             ...item,
             title: item.title.trim(),
-            salePrice: Number(item.salePrice ?? 0) || 0,
+            salePrice: isPackage ? 0 : Number(item.salePrice ?? 0) || 0,
             costPrice: Number(item.costPrice ?? 0) || 0,
             sortOrder: index,
           })),
@@ -384,7 +479,8 @@ export default function BookingFormView({ id }: { id?: string }) {
                 ? Number(commission.amount ?? 0) || 0
                 : null,
           })),
-          ...(canAll("BOOKINGS_HOTEL", "edit") &&
+          ...(isRental && { rental }),
+          ...(canAssignOwner &&
             form.createdById && { createdById: form.createdById }),
         },
       });
@@ -405,14 +501,7 @@ export default function BookingFormView({ id }: { id?: string }) {
   }
 
   const canPickType = BOOKING_TYPES.filter((type) =>
-    can(
-      type === "HOTEL"
-        ? "BOOKINGS_HOTEL"
-        : type === "PACKAGE"
-          ? "BOOKINGS_PACKAGE"
-          : "BOOKINGS_TOUR",
-      editing ? "edit" : "create"
-    )
+    can(BOOKING_MODULE[type], editing ? "edit" : "create")
   );
 
   return (
@@ -423,7 +512,9 @@ export default function BookingFormView({ id }: { id?: string }) {
             ? t("bookings.editTitle", { number: booking?.number ?? "" })
             : t("bookings.new")
         }
-        description={t("bookings.formHint")}
+        description={t(
+          isPackage ? "bookings.packageFormHint" : "bookings.formHint"
+        )}
         backHref={editing && id ? adminPaths.booking(id) : adminPaths.bookings}
         backLabel={editing ? t("bookings.booking") : t("nav.bookings")}
       />
@@ -511,10 +602,40 @@ export default function BookingFormView({ id }: { id?: string }) {
             <Input
               type="date"
               value={form.endDate}
+              min={form.startDate || undefined}
               onChange={(e) => set("endDate", e.target.value)}
               className={adminInputClass}
             />
+            {form.endDate && (
+              <span className="mt-1 block text-xs text-gray-500">
+                {duration(form.startDate, form.endDate)}
+              </span>
+            )}
           </Field>
+          {isPackage && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <Field
+                label={`${t("bookings.agreedPrice")} (${form.currency})`}
+                className="max-w-xs"
+              >
+                <DecimalInput
+                  value={form.agreedPrice}
+                  onChange={(amount) => set("agreedPrice", amount)}
+                  className={cn(
+                    adminInputClass,
+                    "text-end text-base font-bold tabular-nums"
+                  )}
+                />
+              </Field>
+              <p className="mt-1 text-xs text-gray-500">
+                {t(
+                  booking?.type === "PACKAGE" && booking.agreedPrice === null
+                    ? "bookings.agreedPriceConverted"
+                    : "bookings.agreedPriceHint"
+                )}
+              </p>
+            </div>
+          )}
         </div>
       </Panel>
 
@@ -525,8 +646,23 @@ export default function BookingFormView({ id }: { id?: string }) {
           onChange={setItems}
           currency={form.currency}
           disabled={saveBooking.isPending}
+          bookingId={id}
+          startDate={form.startDate}
+          endDate={form.endDate}
         />
       </Panel>
+
+      {isRental && (
+        <Panel title={t("rental.title")} description={t("rental.formHint")}>
+          <BookingRentalField
+            value={rental}
+            onChange={setRental}
+            carInList={items.some((item) => item.vehicleId)}
+            currency={form.currency}
+            disabled={saveBooking.isPending}
+          />
+        </Panel>
+      )}
 
       <Panel
         title={t("bookings.commissions")}
@@ -566,10 +702,9 @@ export default function BookingFormView({ id }: { id?: string }) {
             }))}
           />
           <Field label={t("bookings.paidAmount")}>
-            <Input
+            <DecimalInput
               value={form.paidAmount}
-              onChange={(e) => set("paidAmount", e.target.value)}
-              inputMode="decimal"
+              onChange={(amount) => set("paidAmount", amount)}
               className={cn(adminInputClass, "text-end tabular-nums")}
             />
           </Field>
@@ -603,7 +738,7 @@ export default function BookingFormView({ id }: { id?: string }) {
               className="rounded-xl border-gray-200"
             />
           </Field>
-          {canAll("BOOKINGS_HOTEL", "edit") && (
+          {canAssignOwner && (
             <SelectField
               label={t("common.owner")}
               value={form.createdById}
@@ -623,7 +758,7 @@ export default function BookingFormView({ id }: { id?: string }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
             {[
-              ["bookings.totalPrice", totals.totalPrice, "text-gray-900"],
+              ["bookings.totalPrice", totals.totalPrice, PRICE_TONE],
               ["bookings.totalCost", totals.totalCost, "text-gray-600"],
               [
                 "bookings.totalCommission",
@@ -635,12 +770,8 @@ export default function BookingFormView({ id }: { id?: string }) {
                 totals.profit,
                 totals.profit < 0 ? "text-red-600" : "text-brand-green",
               ],
-              ["bookings.paidAmount", paid, "text-gray-600"],
-              [
-                "bookings.balanceDue",
-                due,
-                due > 0 ? "text-amber-600" : "text-gray-400",
-              ],
+              ["bookings.paidAmount", paid, PAID_TONE],
+              ["bookings.balanceDue", due, balanceTone(due)],
             ].map(([key, amount, tone]) => (
               <div key={key as string}>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">

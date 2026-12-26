@@ -22,11 +22,13 @@ export interface BookingTotals {
 
 /**
  * The same arithmetic as the API, so the form can show live totals. The server
- * recomputes everything on save — this is only a preview.
+ * recomputes everything on save — this is only a preview. With an agreed price
+ * (packages) that is the total, and sale prices on the lines are ignored.
  */
 export function computeBookingTotals(
   items: BookingItemPayload[],
-  commissions: BookingCommissionPayload[]
+  commissions: BookingCommissionPayload[],
+  agreedPrice: number | null = null
 ): BookingTotals {
   let totalPrice = 0;
   let totalCost = 0;
@@ -44,6 +46,8 @@ export function computeBookingTotals(
       );
     }
   }
+
+  if (agreedPrice !== null) totalPrice = round2(agreedPrice);
 
   const commissionAmounts = commissions.map((commission) => {
     if (commission.rate === null || commission.rate === undefined) {

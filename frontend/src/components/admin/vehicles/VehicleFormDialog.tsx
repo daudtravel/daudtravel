@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +23,10 @@ import {
   TextareaField,
 } from "@/src/components/admin/form/FormFields";
 import SelectField from "@/src/components/admin/form/SelectField";
-import { useSaveVehicle } from "@/src/hooks/admin/useVehicles";
+import {
+  useSaveVehicle,
+  useVehiclePhotos,
+} from "@/src/hooks/admin/useVehicles";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
 import { usePermissions } from "@/src/components/admin/access/usePermissions";
 import { useUsersLookup } from "@/src/hooks/admin/useAccess";
@@ -36,9 +39,12 @@ import {
   type VehicleOwnership,
   type VehicleType,
 } from "@/src/types/admin/drivers.types";
+import VehiclePhotosField from "./VehiclePhotosField";
 
 const MIN_YEAR = 1950;
 const MAX_YEAR = new Date().getFullYear() + 2;
+/** Per upload, as the API accepts. */
+const MAX_NEW_PHOTOS = 10;
 
 type FormValues = {
   type: VehicleType;
@@ -88,6 +94,14 @@ export default function VehicleFormDialog({
   const t = useTranslations("admin");
   const errorMessage = useApiErrorMessage();
   const saveVehicle = useSaveVehicle();
+  const vehiclePhotos = useVehiclePhotos();
+  const [photos, setPhotos] = useState<string[]>([]);
+  /** Chosen before the vehicle exists; uploaded right after it is created. */
+  const [pending, setPending] = useState<File[]>([]);
+  const busy =
+    saveVehicle.isPending ||
+    vehiclePhotos.add.isPending ||
+    vehiclePhotos.remove.isPending;
   const { canAll } = usePermissions();
   const canReassign = canAll("DRIVERS", "edit");
   const owners = useUsersLookup(false, canReassign && open);
@@ -150,6 +164,8 @@ export default function VehicleFormDialog({
 
   useEffect(() => {
     if (!open) return;
+    setPhotos(vehicle?.photos ?? []);
+    setPending([]);
     form.reset(
       vehicle
         ? {
@@ -170,9 +186,38 @@ export default function VehicleFormDialog({
     );
   }, [open, vehicle, presetDriverId, form]);
 
+  /** On a vehicle on file photos are saved at once, like on a driver page. */
+  const addPhotos = async (files: File[]) => {
+    if (!vehicle) {
+      setPending((prev) => [...prev, ...files].slice(0, MAX_NEW_PHOTOS));
+      return;
+    }
+    try {
+      setPhotos(
+        await vehiclePhotos.add.mutateAsync({
+          id: vehicle.id,
+          files: files.slice(0, MAX_NEW_PHOTOS),
+        })
+      );
+      toast.success(t("drivers.photosUploaded"));
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  };
+
+  const removePhoto = async (url: string) => {
+    if (!vehicle) return;
+    try {
+      setPhotos(await vehiclePhotos.remove.mutateAsync({ id: vehicle.id, url }));
+      toast.success(t("drivers.photoDeleted"));
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  };
+
   const onSubmit = async (values: FormValues) => {
     try {
-      await saveVehicle.mutateAsync({
+      const saved = await saveVehicle.mutateAsync({
         id: vehicle?.id,
         payload: {
           type: values.type,
@@ -193,6 +238,14 @@ export default function VehicleFormDialog({
         },
       });
       toast.success(vehicle ? t("vehicles.updated") : t("vehicles.created"));
+      if (!vehicle && pending.length) {
+        try {
+          await vehiclePhotos.add.mutateAsync({ id: saved.id, files: pending });
+        } catch (error) {
+          // The vehicle itself is saved; its photos can be added again later
+          toast.error(errorMessage(error));
+        }
+      }
       onOpenChange(false);
     } catch (error) {
       const message = errorMessage(error);
@@ -204,7 +257,7 @@ export default function VehicleFormDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !saveVehicle.isPending && onOpenChange(next)}
+      onOpenChange={(next) => !busy && onOpenChange(next)}
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-lg">
         <DialogHeader>
@@ -312,6 +365,18 @@ export default function VehicleFormDialog({
               />
             )}
 
+            <VehiclePhotosField
+              photos={photos}
+              pending={pending}
+              onAdd={(files) => void addPhotos(files)}
+              onRemove={(url) => void removePhoto(url)}
+              onRemovePending={(index) =>
+                setPending((prev) => prev.filter((_, i) => i !== index))
+              }
+              uploading={vehiclePhotos.add.isPending}
+              disabled={busy}
+            />
+
             <TextareaField
               control={form.control}
               name="notes"
@@ -346,11 +411,11 @@ export default function VehicleFormDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
-                disabled={saveVehicle.isPending}
+                disabled={busy}
               >
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" disabled={saveVehicle.isPending}>
+              <Button type="submit" disabled={busy}>
                 {saveVehicle.isPending && <Loader2 className="animate-spin" />}
                 {t("common.save")}
               </Button>

@@ -38,12 +38,23 @@ export interface FinanceReport {
     commission: number;
     profit: number;
   }[];
-  byItemType: { type: string; revenue: number; cost: number; profit: number }[];
+  /**
+   * Packages sold at one price have a row of their own ("PACKAGE"). Here and
+   * below, `packageCost` is what a row cost inside them; it isn't in `cost`.
+   */
+  byItemType: {
+    type: string;
+    revenue: number;
+    cost: number;
+    packageCost: number;
+    profit: number;
+  }[];
   perVehicle: {
     vehicleId: string;
     label: string;
     revenue: number;
     cost: number;
+    packageCost: number;
     expenses: number;
     net: number;
   }[];
@@ -52,6 +63,7 @@ export interface FinanceReport {
     name: string;
     revenue: number;
     cost: number;
+    packageCost: number;
     commission: number;
   }[];
   driverPayouts: {

@@ -14,11 +14,16 @@ export const adminPaths = {
   roleNew: "/admin/roles/new",
   role: (id: string) => `/admin/roles/${encodeURIComponent(id)}`,
 
+  myEarnings: "/admin/my-earnings",
+
   calendar: "/admin/calendar",
   bookings: "/admin/bookings",
   bookingNew: "/admin/bookings/new",
   booking: (id: string) => `/admin/bookings/${encodeURIComponent(id)}`,
   bookingEdit: (id: string) => `/admin/bookings/${encodeURIComponent(id)}/edit`,
+  /** The client's copy, without anything internal. */
+  bookingVoucher: (id: string) =>
+    `/admin/bookings/${encodeURIComponent(id)}/voucher`,
   /** New booking prefilled from a paid website order. */
   bookingFromOrder: (type: "TOUR" | "TRANSFER", orderId: string) =>
     `/admin/bookings/new?orderType=${type}&orderId=${encodeURIComponent(orderId)}`,

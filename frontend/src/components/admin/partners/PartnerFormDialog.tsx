@@ -29,6 +29,7 @@ import {
   TextField,
   TextareaField,
 } from "@/src/components/admin/form/FormFields";
+import SelectField from "@/src/components/admin/form/SelectField";
 import { useSavePartner } from "@/src/hooks/admin/usePartners";
 import { usePermissions } from "@/src/components/admin/access/usePermissions";
 import { useUsersLookup } from "@/src/hooks/admin/useAccess";
@@ -36,6 +37,7 @@ import { getApiStatus, useApiErrorMessage } from "@/src/utlis/admin/errors";
 import { fullName } from "@/src/utlis/admin/format";
 import {
   PARTNER_TYPES,
+  type OwnerRef,
   type Partner,
   type PartnerType,
 } from "@/src/types/admin/partners.types";
@@ -48,6 +50,7 @@ type FormValues = {
   commissionRate: string;
   notes: string;
   isActive: boolean;
+  userId: string;
   createdById: string;
 };
 
@@ -59,6 +62,7 @@ const EMPTY: FormValues = {
   commissionRate: "0",
   notes: "",
   isActive: true,
+  userId: "",
   createdById: "",
 };
 
@@ -78,6 +82,15 @@ export default function PartnerFormDialog({
   const { canAll } = usePermissions();
   const canReassign = canAll("PARTNERS", "edit");
   const owners = useUsersLookup(false, canReassign && open);
+
+  /** Active staff, plus whoever is linked now even if no longer active. */
+  const userOptions = useMemo(() => {
+    const people = [...(owners.data ?? [])] as OwnerRef[];
+    if (partner?.user && !people.some((p) => p.id === partner.userId)) {
+      people.push(partner.user);
+    }
+    return people.map((p) => ({ value: p.id, label: fullName(p) }));
+  }, [owners.data, partner]);
 
   const schema = useMemo(
     () =>
@@ -107,6 +120,7 @@ export default function PartnerFormDialog({
           }, t("partners.rateRange")),
         notes: z.string().trim().max(2000, t("form.tooLong", { max: 2000 })),
         isActive: z.boolean(),
+        userId: z.string(),
         createdById: z.string(),
       }),
     [t]
@@ -129,6 +143,7 @@ export default function PartnerFormDialog({
             commissionRate: String(partner.commissionRate ?? 0),
             notes: partner.notes ?? "",
             isActive: partner.isActive,
+            userId: partner.userId ?? "",
             createdById: partner.createdById ?? "",
           }
         : EMPTY
@@ -147,6 +162,7 @@ export default function PartnerFormDialog({
           commissionRate: Number(values.commissionRate.replace(",", ".")) || 0,
           notes: values.notes.trim() || null,
           isActive: values.isActive,
+          ...(canReassign && { userId: values.userId || null }),
           ...(canReassign &&
             values.createdById && { createdById: values.createdById }),
         },
@@ -248,6 +264,19 @@ export default function PartnerFormDialog({
               label={t("partners.isActive")}
               hint={t("partners.isActiveHint")}
             />
+
+            {canReassign && (
+              <SelectField
+                label={t("partners.user")}
+                hint={t("partners.userHint")}
+                value={form.watch("userId")}
+                onChange={(value) =>
+                  form.setValue("userId", value, { shouldDirty: true })
+                }
+                emptyLabel={t("partners.noUser")}
+                options={userOptions}
+              />
+            )}
 
             {canReassign && (
               <div className="space-y-1.5">

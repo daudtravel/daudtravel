@@ -25,6 +25,7 @@ import {
   ListBookingsQueryDto,
   SupplierPaidDto,
   UpdateBookingDto,
+  VehicleConflictsQueryDto,
 } from './dto/bookings.dto';
 
 const CAN_VIEW = BOOKING_MODULES.map((module) => ({
@@ -63,6 +64,16 @@ export class BookingsController {
   @ApiOperation({ summary: 'Totals for the same filters, per currency' })
   summary(@CurrentUser() user: AuthUser, @Query() query: ListBookingsQueryDto) {
     return this.bookingsService.summary(user, query);
+  }
+
+  @Get('vehicle-conflicts')
+  @RequireAnyPermission(...CAN_VIEW)
+  @ApiOperation({ summary: 'Other bookings that use a car in the same days' })
+  vehicleConflicts(
+    @CurrentUser() user: AuthUser,
+    @Query() query: VehicleConflictsQueryDto,
+  ) {
+    return this.bookingsService.vehicleConflicts(user, query);
   }
 
   @Get('linked-orders')

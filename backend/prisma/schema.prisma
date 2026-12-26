@@ -349,6 +349,8 @@ model User {
 
   roles Role[]
 
+  /// The partner record this person earns commissions under.
+  partner             Partner?       @relation("PartnerUser")
   createdPartners     Partner[]      @relation("PartnerCreatedBy")
   createdDrivers      Driver[]       @relation("DriverCreatedBy")
   createdVehicles     Vehicle[]      @relation("VehicleCreatedBy")
@@ -421,10 +423,13 @@ model Partner {
   commissionRate Decimal     @default(0) @map("commission_rate") @db.Decimal(5, 2)
   notes          String?     @db.Text
   isActive       Boolean     @default(true) @map("is_active")
+  /// The staff member this partner is, so they can see their own earnings.
+  userId         String?     @unique @map("user_id")
   createdById    String?     @map("created_by_id")
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
+  user            User?               @relation("PartnerUser", fields: [userId], references: [id], onDelete: SetNull)
   createdBy       User?               @relation("PartnerCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   referredDrivers Driver[]            @relation("DriverReferrer")
   bookings        Booking[]           @relation("BookingReferrer")
@@ -443,6 +448,7 @@ enum PermissionModule {
   BOOKINGS_HOTEL
   BOOKINGS_TOUR
   BOOKINGS_PACKAGE
+  BOOKINGS_RENTAL
   DRIVERS
   HOTELS
   PARTNERS
@@ -557,6 +563,8 @@ model Vehicle {
   ownership   VehicleOwnership @default(DRIVER)
   isActive    Boolean          @default(true) @map("is_active")
   notes       String?          @db.Text
+  /// Back office only, never on the website.
+  photos      String[]         @default([])
   createdById String?          @map("created_by_id")
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
@@ -884,6 +892,8 @@ enum BookingType {
   TRANSFER
   /// Hotel + vehicle + extras agreed as one price.
   PACKAGE
+  /// A car without a driver. Exactly one VEHICLE line, for the whole period.
+  RENTAL
 }
 
 enum BookingStatus {
@@ -934,7 +944,10 @@ model Booking {
   /// GEL per 1 unit of `currency`, snapshotted when the booking was saved.
   fxRate   Decimal  @default(1) @map("fx_rate") @db.Decimal(18, 8)
 
-  /// Sums of the items; always recomputed on the server.
+  /// Packages only: the one price agreed with the client. When set, the total
+  /// comes from it and the lines carry costs only; null = sum of the lines.
+  agreedPrice     Decimal? @map("agreed_price") @db.Decimal(12, 2)
+  /// The agreed price or the sum of the items; always recomputed on the server.
   totalPrice      Decimal @default(0) @map("total_price") @db.Decimal(12, 2)
   totalCost       Decimal @default(0) @map("total_cost") @db.Decimal(12, 2)
   totalCommission Decimal @default(0) @map("total_commission") @db.Decimal(12, 2)
@@ -959,6 +972,7 @@ model Booking {
 
   items         BookingItem[]
   commissions   BookingCommission[]
+  rental        BookingRental?
   referrer      Partner?              @relation("BookingReferrer", fields: [referrerId], references: [id], onDelete: SetNull)
   tourOrder     TourPaymentOrder?     @relation(fields: [tourOrderId], references: [id], onDelete: SetNull)
   transferOrder TransferPaymentOrder? @relation(fields: [transferOrderId], references: [id], onDelete: SetNull)
@@ -974,6 +988,45 @@ model Booking {
   @@map("bookings")
 }
 
+/// What only a car rental has. The car, its price and what it costs us are on
+/// the booking's VEHICLE line.
+model BookingRental {
+  bookingId String @id @map("booking_id")
+
+  /// Whose car it is when it isn't in our list. Never shown to the client.
+  ownerName  String? @map("owner_name")
+  ownerPhone String? @map("owner_phone")
+
+  /// Held in the booking's currency and given back: never part of the total,
+  /// the paid amount or the finance report.
+  depositAmount     Decimal?  @map("deposit_amount") @db.Decimal(12, 2)
+  depositReturned   Boolean   @default(false) @map("deposit_returned")
+  depositReturnedAt DateTime? @map("deposit_returned_at")
+
+  /// Filled in when the client takes the car. Notes are for the office.
+  handoverDate    DateTime? @map("handover_date") @db.Date
+  handoverTime    String?   @map("handover_time")
+  handoverPlace   String?   @map("handover_place")
+  handoverMileage Int?      @map("handover_mileage")
+  handoverFuel    String?   @map("handover_fuel")
+  handoverNotes   String?   @map("handover_notes") @db.Text
+
+  /// Filled in when the car comes back.
+  returnDate    DateTime? @map("return_date") @db.Date
+  returnTime    String?   @map("return_time")
+  returnPlace   String?   @map("return_place")
+  returnMileage Int?      @map("return_mileage")
+  returnFuel    String?   @map("return_fuel")
+  returnNotes   String?   @map("return_notes") @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("booking_rentals")
+}
+
 /// One line of a booking: the hotel room, the car, the insurance…
 model BookingItem {
   id        String          @id @default(cuid())
@@ -982,6 +1035,8 @@ model BookingItem {
   title     String
 
   hotelId    String?   @map("hotel_id")
+  /// A hotel that isn't in the directory, typed by hand (no hotelId then).
+  hotelName  String?   @map("hotel_name")
   roomNumber String?   @map("room_number")
   roomType   String?   @map("room_type")
   checkIn    DateTime? @map("check_in") @db.Date
@@ -991,11 +1046,18 @@ model BookingItem {
   driverId    String?   @map("driver_id")
   vehicleId   String?   @map("vehicle_id")
   serviceDate DateTime? @map("service_date") @db.Date
+  /// Last day of a car, insurance, tour… that takes more than one day.
+  endDate     DateTime? @map("end_date") @db.Date
+  /// What the client will see: copied from the tour, then edited freely.
+  program     String?   @db.Text
 
   /// What the client pays us for this line.
   salePrice      Decimal   @default(0) @map("sale_price") @db.Decimal(12, 2)
   /// What we pay the hotel / driver / supplier for it.
   costPrice      Decimal   @default(0) @map("cost_price") @db.Decimal(12, 2)
+  /// What the tourist gave the driver, in the booking's currency. Never part
+  /// of the total, the cost or the profit.
+  tipAmount      Decimal?  @map("tip_amount") @db.Decimal(12, 2)
   /// Whether the supplier has been paid.
   supplierPaid   Boolean   @default(false) @map("supplier_paid")
   supplierPaidAt DateTime? @map("supplier_paid_at")

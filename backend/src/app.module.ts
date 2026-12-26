@@ -29,6 +29,7 @@ import { HotelsModule } from './hotels/hotels.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { FinanceModule } from './finance/finance.module';
+import { EarningsModule } from './earnings/earnings.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { CalendarModule } from './calendar/calendar.module';
 
@@ -50,6 +51,7 @@ import { CalendarModule } from './calendar/calendar.module';
     BookingsModule,
     TransactionsModule,
     FinanceModule,
+    EarningsModule,
     CatalogModule,
     CalendarModule,
     TourPaymentsModule,

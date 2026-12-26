@@ -35,8 +35,9 @@ export const toursService = {
     return response.data;
   },
 
+  /** Back office: hidden tours too, in every language. */
   getByIdAllLocales: async (id: string): Promise<GetSingleTourResponse> => {
-    const response = await axiosInstance.get(`/tours/${id}`);
+    const response = await axiosInstance.get(`/tours/admin/${id}`);
     return response.data;
   },
 

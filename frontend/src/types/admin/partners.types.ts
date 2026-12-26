@@ -25,6 +25,9 @@ export interface Partner {
   commissionRate: number;
   notes: string | null;
   isActive: boolean;
+  /** The staff member this partner is, who sees these commissions as theirs. */
+  userId: string | null;
+  user: OwnerRef | null;
   createdById: string | null;
   createdBy: OwnerRef | null;
   createdAt: string;
@@ -46,5 +49,6 @@ export interface PartnerPayload {
   commissionRate?: number;
   notes?: string | null;
   isActive?: boolean;
+  userId?: string | null;
   createdById?: string | null;
 }

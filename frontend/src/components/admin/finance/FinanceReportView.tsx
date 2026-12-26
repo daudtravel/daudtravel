@@ -55,18 +55,22 @@ function BarRow({
   max,
   tone = "green",
   suffix,
+  note,
 }: {
   label: React.ReactNode;
   value: number;
   max: number;
   tone?: "green" | "red";
   suffix?: React.ReactNode;
+  /** Small print under the label. */
+  note?: React.ReactNode;
 }) {
   const width = max > 0 ? Math.max(2, (Math.abs(value) / max) * 100) : 0;
   return (
     <li className="flex items-center gap-3">
-      <span className="w-40 shrink-0 truncate text-sm text-gray-700">
-        {label}
+      <span className="w-40 shrink-0 text-sm text-gray-700">
+        <span className="block truncate">{label}</span>
+        {note && <span className="block text-xs text-gray-500">{note}</span>}
       </span>
       <span className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
         <span
@@ -112,6 +116,10 @@ export default function FinanceReportView() {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })} ${currency}`;
+
+  /** What a hotel, car or service cost inside packages sold at one price. */
+  const packageCost = (amount: number) =>
+    amount > 0 ? t("finance.packageCost", { amount: money(amount) }) : null;
 
   const monthNames = useMemo(() => {
     const formatter = new Intl.DateTimeFormat(locale, {
@@ -386,13 +394,22 @@ export default function FinanceReportView() {
             {data.byItemType.length > 0 && (
               <Panel
                 title={t("finance.byItemType")}
-                description={t("finance.byItemTypeHint")}
+                description={
+                  data.byItemType.some((row) => row.packageCost > 0)
+                    ? t("finance.packageCostHint")
+                    : t("finance.byItemTypeHint")
+                }
               >
                 <ul className="space-y-2">
                   {data.byItemType.map((row) => (
                     <BarRow
                       key={row.type}
-                      label={t(`bookings.itemTypes.${row.type}`)}
+                      label={
+                        row.type === "PACKAGE"
+                          ? t("bookings.types.PACKAGE")
+                          : t(`bookings.itemTypes.${row.type}`)
+                      }
+                      note={packageCost(row.packageCost)}
                       value={row.profit}
                       max={Math.max(
                         ...data.byItemType.map((r) => Math.abs(r.profit)),
@@ -529,6 +546,11 @@ export default function FinanceReportView() {
                         </td>
                         <td className="px-5 py-2.5 text-end tabular-nums text-gray-600">
                           {money(row.cost)}
+                          {row.packageCost > 0 && (
+                            <span className="block text-xs text-gray-500">
+                              {packageCost(row.packageCost)}
+                            </span>
+                          )}
                         </td>
                         <td className="px-5 py-2.5 text-end tabular-nums text-gray-600">
                           {money(row.expenses)}
@@ -560,7 +582,14 @@ export default function FinanceReportView() {
                     >
                       <span className="flex min-w-0 items-center gap-2 text-sm">
                         <Building2 className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                        <span className="truncate">{row.name}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate">{row.name}</span>
+                          {row.packageCost > 0 && (
+                            <span className="block text-xs text-gray-500">
+                              {packageCost(row.packageCost)}
+                            </span>
+                          )}
+                        </span>
                       </span>
                       <span className="font-semibold tabular-nums text-brand-green">
                         {money(row.commission)}

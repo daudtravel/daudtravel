@@ -196,6 +196,14 @@ export class CreateVehicleDto {
   createdById?: string | null;
 }
 
+export class RemoveVehiclePhotoDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  url: string;
+}
+
 export class UpdateVehicleDto extends CreateVehicleDto {
   @ApiPropertyOptional({ enum: VehicleType })
   @IsOptional()
