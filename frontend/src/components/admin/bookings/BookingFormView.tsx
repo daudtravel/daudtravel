@@ -42,10 +42,13 @@ import {
 } from "@/src/types/admin/currency.types";
 import {
   ALLOWED_ITEM_TYPES,
+  BOOKING_MODULE,
   BOOKING_STATUSES,
   BOOKING_TYPES,
   type BookingCommissionPayload,
   type BookingItemPayload,
+  type BookingRental,
+  type BookingRentalPayload,
   type BookingStatus,
   type BookingType,
 } from "@/src/types/admin/bookings.types";
@@ -53,6 +56,7 @@ import BookingItemsField, { presetItems } from "./BookingItemsField";
 import BookingCommissionsField, {
   emptyCommission,
 } from "./BookingCommissionsField";
+import BookingRentalField, { EMPTY_RENTAL } from "./BookingRentalField";
 import { cn } from "@/src/utlis/cn";
 
 interface FormState {
@@ -145,6 +149,7 @@ export default function BookingFormView({ id }: { id?: string }) {
   const [commissions, setCommissions] = useState<BookingCommissionPayload[]>(
     []
   );
+  const [rental, setRental] = useState<BookingRentalPayload>(EMPTY_RENTAL);
   const [orderLink, setOrderLink] = useState<{
     tourOrderId?: string;
     transferOrderId?: string;
@@ -153,7 +158,8 @@ export default function BookingFormView({ id }: { id?: string }) {
 
   const partners = usePartnerOptions();
   const drivers = useDriverOptions();
-  const owners = useUsersLookup(false, canAll("BOOKINGS_HOTEL", "edit"));
+  const canAssignOwner = canAll(BOOKING_MODULE[form.type], "edit");
+  const owners = useUsersLookup(false, canAssignOwner);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -220,6 +226,12 @@ export default function BookingFormView({ id }: { id?: string }) {
         note: commission.note,
       }))
     );
+    if (booking.rental) {
+      // The date the deposit went back is set by the server
+      const editable: Partial<BookingRental> = { ...booking.rental };
+      delete editable.depositReturnedAt;
+      setRental({ ...EMPTY_RENTAL, ...editable });
+    }
     setOrderLink({
       tourOrderId: booking.tourOrderId ?? undefined,
       transferOrderId: booking.transferOrderId ?? undefined,
@@ -257,6 +269,7 @@ export default function BookingFormView({ id }: { id?: string }) {
   }, [draft.isError, draft.error, errorMessage]);
 
   const isPackage = form.type === "PACKAGE";
+  const isRental = form.type === "RENTAL";
   const totals = useMemo(
     () =>
       computeBookingTotals(
@@ -312,6 +325,8 @@ export default function BookingFormView({ id }: { id?: string }) {
           ...item,
           type: allowed.includes(item.type) ? item.type : "OTHER",
           ...(index === 0 && carried ? { salePrice: carried } : {}),
+          // A rented car goes without a driver
+          ...(next === "RENTAL" ? { driverId: null, tipAmount: null } : {}),
         }))
       );
     }
@@ -411,6 +426,17 @@ export default function BookingFormView({ id }: { id?: string }) {
       return;
     }
 
+    if (isRental) {
+      if (!form.endDate) {
+        toast.error(t("errors.RENTAL_END_DATE_REQUIRED"));
+        return;
+      }
+      if (items.filter((item) => item.type === "VEHICLE").length !== 1) {
+        toast.error(t("errors.RENTAL_NEEDS_ONE_VEHICLE"));
+        return;
+      }
+    }
+
     try {
       const saved = await saveBooking.mutateAsync({
         id,
@@ -453,7 +479,8 @@ export default function BookingFormView({ id }: { id?: string }) {
                 ? Number(commission.amount ?? 0) || 0
                 : null,
           })),
-          ...(canAll("BOOKINGS_HOTEL", "edit") &&
+          ...(isRental && { rental }),
+          ...(canAssignOwner &&
             form.createdById && { createdById: form.createdById }),
         },
       });
@@ -474,14 +501,7 @@ export default function BookingFormView({ id }: { id?: string }) {
   }
 
   const canPickType = BOOKING_TYPES.filter((type) =>
-    can(
-      type === "HOTEL"
-        ? "BOOKINGS_HOTEL"
-        : type === "PACKAGE"
-          ? "BOOKINGS_PACKAGE"
-          : "BOOKINGS_TOUR",
-      editing ? "edit" : "create"
-    )
+    can(BOOKING_MODULE[type], editing ? "edit" : "create")
   );
 
   return (
@@ -626,8 +646,23 @@ export default function BookingFormView({ id }: { id?: string }) {
           onChange={setItems}
           currency={form.currency}
           disabled={saveBooking.isPending}
+          bookingId={id}
+          startDate={form.startDate}
+          endDate={form.endDate}
         />
       </Panel>
+
+      {isRental && (
+        <Panel title={t("rental.title")} description={t("rental.formHint")}>
+          <BookingRentalField
+            value={rental}
+            onChange={setRental}
+            carInList={items.some((item) => item.vehicleId)}
+            currency={form.currency}
+            disabled={saveBooking.isPending}
+          />
+        </Panel>
+      )}
 
       <Panel
         title={t("bookings.commissions")}
@@ -703,7 +738,7 @@ export default function BookingFormView({ id }: { id?: string }) {
               className="rounded-xl border-gray-200"
             />
           </Field>
-          {canAll("BOOKINGS_HOTEL", "edit") && (
+          {canAssignOwner && (
             <SelectField
               label={t("common.owner")}
               value={form.createdById}

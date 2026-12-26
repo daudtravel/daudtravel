@@ -962,7 +962,10 @@
     "RANGE_TOO_LONG": "Bu dönem çok uzun (en fazla 62 gün).",
     "ACCOMMODATION_NOT_FOUND": "Web sitesi ilanı bulunamadı.",
     "ACCOMMODATION_ALREADY_LINKED": "Bu ilan zaten başka bir otele bağlı.",
-    "USER_ALREADY_LINKED": "Bu kullanıcı başka bir ortağa bağlı."
+    "USER_ALREADY_LINKED": "Bu kullanıcı başka bir ortağa bağlı.",
+    "RENTAL_NEEDS_ONE_VEHICLE": "Araç kiralamada tam bir araç satırı olmalı. İki araç için iki kayıt açın.",
+    "RENTAL_END_DATE_REQUIRED": "Kiralamanın bitiş tarihini girin.",
+    "RETURN_MILEAGE_TOO_LOW": "İade kilometresi teslim kilometresinden küçük olamaz."
   },
   "users": {
     "title": "Kullanıcılar",
@@ -1081,7 +1084,8 @@
     "CALENDAR": "Takvim",
     "CURRENCY": "Döviz kurları",
     "WEBSITE": "Site içeriği",
-    "ONLINE_ORDERS": "Çevrimiçi siparişler ve ödemeler"
+    "ONLINE_ORDERS": "Çevrimiçi siparişler ve ödemeler",
+    "BOOKINGS_RENTAL": "Araç kiralama"
   },
   "moduleHints": {
     "BOOKINGS_HOTEL": "Otel rezervasyonları, odalar, komisyonlar",
@@ -1096,7 +1100,8 @@
     "CALENDAR": "Takvim notları ve program",
     "CURRENCY": "Döviz kurları (görüntüleme / güncelleme)",
     "WEBSITE": "Sitedeki turlar, transferler, oteller, SSS, videolar, ödeme bağlantıları",
-    "ONLINE_ORDERS": "Siteden gelen siparişler, ödemeler ve sigorta başvuruları"
+    "ONLINE_ORDERS": "Siteden gelen siparişler, ödemeler ve sigorta başvuruları",
+    "BOOKINGS_RENTAL": "Şoförsüz araç kiralama, depozito, teslim ve iade"
   },
   "profile": {
     "title": "Profilim",
@@ -1337,7 +1342,8 @@
       "HOTEL": "Otel",
       "TOUR": "Tur",
       "TRANSFER": "Transfer",
-      "PACKAGE": "Paket"
+      "PACKAGE": "Paket",
+      "RENTAL": "Araç kiralama"
     },
     "statuses": {
       "PENDING": "Beklemede",
@@ -1631,5 +1637,28 @@
     "notLinked": "Hesabınız bir ortak kaydına bağlı değil, bu yüzden komisyon 0 görünüyor. Yönetici, Ortaklar sayfasında kaydınızı hesabınıza bağlayabilir.",
     "cannotOpen": "Bu rezervasyonu açma yetkiniz yok.",
     "empty": "Bu ay rezervasyon yok"
+  },
+  "rental": {
+    "title": "Kiralama bilgileri",
+    "formHint": "Araç sahibi ve ofis notları voucher'da görünmez.",
+    "owner": "Aracın sahibi",
+    "ownerPlaceholder": "Başkasından alınan araç için",
+    "ownerPhone": "Sahibin telefonu",
+    "notInList": "Listede yok",
+    "plate": "Plaka",
+    "deposit": "Depozito",
+    "depositHint": "Gelir sayılmaz, toplama eklenmez.",
+    "depositHeld": "Bizde",
+    "depositReturned": "İade edildi",
+    "handover": "Teslim",
+    "return": "İade",
+    "when": "Tarih ve saat",
+    "date": "Tarih",
+    "time": "Saat",
+    "place": "Yer",
+    "mileage": "Kilometre",
+    "fuel": "Yakıt",
+    "officeNotes": "Ofis notu",
+    "conflictTitle": "Bu araç bu tarihlerde başka bir kayıtta da var. Yine de kaydedebilirsiniz."
   }
 }

@@ -3,7 +3,15 @@
 import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Eye, Handshake, Pencil, Plus, Trash2, Truck, UserPen } from "lucide-react";
+import {
+  Eye,
+  Handshake,
+  Pencil,
+  Plus,
+  Trash2,
+  Truck,
+  UserPen,
+} from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { Badge } from "@/src/components/ui/badge";
 import PageHeader from "@/src/components/admin/common/PageHeader";
@@ -44,6 +52,7 @@ import { useRouter } from "@/src/i18n/routing";
 import { CURRENCIES } from "@/src/types/admin/currency.types";
 import {
   BOOKING_STATUSES,
+  BOOKING_MODULES,
   BOOKING_TYPES,
   PAYMENT_STATES,
   type Booking,
@@ -133,27 +142,16 @@ export default function BookingsListView() {
   const hotels = useHotelOptions(can("HOTELS"));
   const drivers = useDriverOptions();
   const partners = usePartnerOptions();
-  const owners = useUsersLookup(
-    true,
-    canAll("BOOKINGS_HOTEL", "view") ||
-      canAll("BOOKINGS_TOUR", "view") ||
-      canAll("BOOKINGS_PACKAGE", "view")
+  const canFilterOwner = BOOKING_MODULES.some((module) =>
+    canAll(module, "view")
   );
+  const owners = useUsersLookup(true, canFilterOwner);
 
   const [toDelete, setToDelete] = useState<Booking | null>(null);
 
-  const canCreate =
-    can("BOOKINGS_HOTEL", "create") ||
-    can("BOOKINGS_TOUR", "create") ||
-    can("BOOKINGS_PACKAGE", "create");
-  const canEdit =
-    can("BOOKINGS_HOTEL", "edit") ||
-    can("BOOKINGS_TOUR", "edit") ||
-    can("BOOKINGS_PACKAGE", "edit");
-  const canDelete =
-    can("BOOKINGS_HOTEL", "delete") ||
-    can("BOOKINGS_TOUR", "delete") ||
-    can("BOOKINGS_PACKAGE", "delete");
+  const canCreate = BOOKING_MODULES.some((module) => can(module, "create"));
+  const canEdit = BOOKING_MODULES.some((module) => can(module, "edit"));
+  const canDelete = BOOKING_MODULES.some((module) => can(module, "delete"));
 
   const fetchAll = useCallback(
     (limit: number) => bookingsApi.list({ ...list.params, page: 1, limit }),
@@ -408,7 +406,9 @@ export default function BookingsListView() {
                 </span>
               </span>
               <span className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <span className="text-gray-500">{t("bookings.totalPrice")}</span>
+                <span className="text-gray-500">
+                  {t("bookings.totalPrice")}
+                </span>
                 <span className="text-end font-semibold tabular-nums">
                   {money(row.totalPrice, row.currency)}
                 </span>
@@ -416,7 +416,9 @@ export default function BookingsListView() {
                 <span className="text-end font-semibold tabular-nums text-gray-600">
                   {money(row.totalCost, row.currency)}
                 </span>
-                <span className="text-gray-500">{t("bookings.balanceDue")}</span>
+                <span className="text-gray-500">
+                  {t("bookings.balanceDue")}
+                </span>
                 <span
                   className={cn(
                     "text-end font-semibold tabular-nums",
@@ -533,9 +535,7 @@ export default function BookingsListView() {
             { value: "website", label: t("bookings.sources.website") },
           ]}
         />
-        {(canAll("BOOKINGS_HOTEL", "view") ||
-          canAll("BOOKINGS_TOUR", "view") ||
-          canAll("BOOKINGS_PACKAGE", "view")) && (
+        {canFilterOwner && (
           <SelectFilter
             label={t("common.owner")}
             value={list.values.createdById}

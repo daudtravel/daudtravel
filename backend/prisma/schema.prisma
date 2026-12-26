@@ -448,6 +448,7 @@ enum PermissionModule {
   BOOKINGS_HOTEL
   BOOKINGS_TOUR
   BOOKINGS_PACKAGE
+  BOOKINGS_RENTAL
   DRIVERS
   HOTELS
   PARTNERS
@@ -891,6 +892,8 @@ enum BookingType {
   TRANSFER
   /// Hotel + vehicle + extras agreed as one price.
   PACKAGE
+  /// A car without a driver. Exactly one VEHICLE line, for the whole period.
+  RENTAL
 }
 
 enum BookingStatus {
@@ -969,6 +972,7 @@ model Booking {
 
   items         BookingItem[]
   commissions   BookingCommission[]
+  rental        BookingRental?
   referrer      Partner?              @relation("BookingReferrer", fields: [referrerId], references: [id], onDelete: SetNull)
   tourOrder     TourPaymentOrder?     @relation(fields: [tourOrderId], references: [id], onDelete: SetNull)
   transferOrder TransferPaymentOrder? @relation(fields: [transferOrderId], references: [id], onDelete: SetNull)
@@ -982,6 +986,45 @@ model Booking {
   @@index([touristName])
   @@index([balanceDue])
   @@map("bookings")
+}
+
+/// What only a car rental has. The car, its price and what it costs us are on
+/// the booking's VEHICLE line.
+model BookingRental {
+  bookingId String @id @map("booking_id")
+
+  /// Whose car it is when it isn't in our list. Never shown to the client.
+  ownerName  String? @map("owner_name")
+  ownerPhone String? @map("owner_phone")
+
+  /// Held in the booking's currency and given back: never part of the total,
+  /// the paid amount or the finance report.
+  depositAmount     Decimal?  @map("deposit_amount") @db.Decimal(12, 2)
+  depositReturned   Boolean   @default(false) @map("deposit_returned")
+  depositReturnedAt DateTime? @map("deposit_returned_at")
+
+  /// Filled in when the client takes the car. Notes are for the office.
+  handoverDate    DateTime? @map("handover_date") @db.Date
+  handoverTime    String?   @map("handover_time")
+  handoverPlace   String?   @map("handover_place")
+  handoverMileage Int?      @map("handover_mileage")
+  handoverFuel    String?   @map("handover_fuel")
+  handoverNotes   String?   @map("handover_notes") @db.Text
+
+  /// Filled in when the car comes back.
+  returnDate    DateTime? @map("return_date") @db.Date
+  returnTime    String?   @map("return_time")
+  returnPlace   String?   @map("return_place")
+  returnMileage Int?      @map("return_mileage")
+  returnFuel    String?   @map("return_fuel")
+  returnNotes   String?   @map("return_notes") @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("booking_rentals")
 }
 
 /// One line of a booking: the hotel room, the car, the insurance…

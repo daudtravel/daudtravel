@@ -45,6 +45,7 @@ import {
 } from "@/src/utlis/admin/format";
 import { adminPaths } from "@/src/utlis/admin/paths";
 import {
+  BOOKING_MODULE,
   BOOKING_STATUSES,
   type Booking,
   type BookingStatus,
@@ -52,6 +53,8 @@ import {
 import { cn } from "@/src/utlis/cn";
 import BookingItemDetails from "./BookingItemDetails";
 import BookingPrograms from "./BookingPrograms";
+import BookingRentalPanel from "./BookingRentalPanel";
+import VehicleConflicts from "./VehicleConflicts";
 
 export function bookingNumber(booking: { number: number }) {
   return `BK-${String(booking.number).padStart(6, "0")}`;
@@ -136,6 +139,8 @@ export default function BookingDetailView({ id }: { id: string }) {
   }
 
   const b: Booking = booking;
+  const canEdit = can(BOOKING_MODULE[b.type], "edit");
+  const canDelete = can(BOOKING_MODULE[b.type], "delete");
   const stay = duration(b.startDate, b.endDate);
   // A package sold at one price: its lines have a cost but no price or profit
   const costsOnly = b.agreedPrice !== null;
@@ -197,9 +202,7 @@ export default function BookingDetailView({ id }: { id: string }) {
                 {t("transactions.addExpense")}
               </Button>
             )}
-            {can("BOOKINGS_HOTEL", "edit") ||
-            can("BOOKINGS_TOUR", "edit") ||
-            can("BOOKINGS_PACKAGE", "edit") ? (
+            {canEdit ? (
               <Button onClick={() => router.push(adminPaths.bookingEdit(id))}>
                 <Pencil />
                 {t("common.edit")}
@@ -269,9 +272,7 @@ export default function BookingDetailView({ id }: { id: string }) {
               <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                 {t(costsOnly ? "bookings.agreedPrice" : "bookings.totalPrice")}
               </dt>
-              <dd
-                className={cn("text-lg font-bold tabular-nums", PRICE_TONE)}
-              >
+              <dd className={cn("text-lg font-bold tabular-nums", PRICE_TONE)}>
                 {money(b.totalPrice, b.currency)}
               </dd>
             </div>
@@ -313,9 +314,7 @@ export default function BookingDetailView({ id }: { id: string }) {
         </div>
 
         {/* Status actions */}
-        {(can("BOOKINGS_HOTEL", "edit") ||
-          can("BOOKINGS_TOUR", "edit") ||
-          can("BOOKINGS_PACKAGE", "edit")) && (
+        {canEdit && (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4 print:hidden">
             {BOOKING_STATUSES.filter((status) => status !== b.status).map(
               (status) => (
@@ -330,9 +329,7 @@ export default function BookingDetailView({ id }: { id: string }) {
                 </Button>
               )
             )}
-            {can("BOOKINGS_HOTEL", "delete") ||
-            can("BOOKINGS_TOUR", "delete") ||
-            can("BOOKINGS_PACKAGE", "delete") ? (
+            {canDelete ? (
               <Button
                 variant="ghost"
                 size="sm"
@@ -346,6 +343,15 @@ export default function BookingDetailView({ id }: { id: string }) {
           </div>
         )}
       </Panel>
+
+      {b.type === "RENTAL" && b.status !== "CANCELLED" && (
+        <VehicleConflicts
+          vehicleId={b.items.find((i) => i.type === "VEHICLE")?.vehicleId}
+          from={b.startDate}
+          to={b.endDate}
+          excludeId={b.id}
+        />
+      )}
 
       {/* Lines */}
       <Panel title={t("bookings.items")} noPadding>
@@ -416,9 +422,7 @@ export default function BookingDetailView({ id }: { id: string }) {
                     </td>
                   )}
                   <td className="px-5 py-3 text-center">
-                    {can("BOOKINGS_HOTEL", "edit") ||
-                    can("BOOKINGS_TOUR", "edit") ||
-                    can("BOOKINGS_PACKAGE", "edit") ? (
+                    {canEdit ? (
                       <>
                         <Switch
                           checked={item.supplierPaid}
@@ -470,6 +474,8 @@ export default function BookingDetailView({ id }: { id: string }) {
         </div>
       </Panel>
 
+      {b.rental && <BookingRentalPanel booking={b} internal />}
+
       <BookingPrograms items={b.items} />
 
       {/* Commissions */}
@@ -503,9 +509,7 @@ export default function BookingDetailView({ id }: { id: string }) {
                 <p className="font-bold tabular-nums text-gray-900">
                   {money(commission.amount, b.currency)}
                 </p>
-                {can("BOOKINGS_HOTEL", "edit") ||
-                can("BOOKINGS_TOUR", "edit") ||
-                can("BOOKINGS_PACKAGE", "edit") ? (
+                {canEdit ? (
                   <>
                     <label className="flex items-center gap-2 text-xs text-gray-600 print:hidden">
                       <Switch

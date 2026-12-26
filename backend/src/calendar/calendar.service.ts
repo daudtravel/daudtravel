@@ -121,6 +121,7 @@ export class CalendarService {
       [BookingType.TOUR]: PermissionModule.BOOKINGS_TOUR,
       [BookingType.TRANSFER]: PermissionModule.BOOKINGS_TOUR,
       [BookingType.PACKAGE]: PermissionModule.BOOKINGS_PACKAGE,
+      [BookingType.RENTAL]: PermissionModule.BOOKINGS_RENTAL,
     };
     const bookingScopes = Object.entries(modules)
       .map(([type, module]) => {
@@ -165,6 +166,7 @@ export class CalendarService {
           items: {
             select: {
               id: true,
+              type: true,
               title: true,
               serviceDate: true,
               endDate: true,
@@ -182,7 +184,12 @@ export class CalendarService {
         !!date && date >= from && date < nextDay;
 
       for (const booking of bookings) {
-        const label = `${booking.touristName}`;
+        const isRental = booking.type === BookingType.RENTAL;
+        const car = booking.items.find((item) => item.type === 'VEHICLE');
+        const label =
+          isRental && car
+            ? `${booking.touristName} · ${car.title}`
+            : booking.touristName;
         if (inRange(booking.startDate)) {
           events.push({
             id: `booking-start-${booking.id}`,
@@ -208,6 +215,8 @@ export class CalendarService {
           });
         }
         for (const item of booking.items) {
+          // A rented car goes out and comes back with the booking itself
+          if (isRental && item === car) continue;
           if (inRange(item.serviceDate)) {
             events.push({
               id: `item-service-${item.id}`,

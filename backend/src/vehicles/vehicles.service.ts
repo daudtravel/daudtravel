@@ -174,6 +174,7 @@ export class VehiclesService {
         seats: true,
         plateNumber: true,
         driverId: true,
+        ownership: true,
       },
     });
     return { data: rows };

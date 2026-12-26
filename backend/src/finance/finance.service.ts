@@ -175,6 +175,7 @@ export class FinanceService {
       [BookingType.TOUR]: PermissionModule.BOOKINGS_TOUR,
       [BookingType.TRANSFER]: PermissionModule.BOOKINGS_TOUR,
       [BookingType.PACKAGE]: PermissionModule.BOOKINGS_PACKAGE,
+      [BookingType.RENTAL]: PermissionModule.BOOKINGS_RENTAL,
     };
     const filters: Prisma.BookingWhereInput[] = [];
     for (const [type, module] of Object.entries(modules) as [

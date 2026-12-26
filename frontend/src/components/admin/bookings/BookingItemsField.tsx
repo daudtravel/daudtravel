@@ -20,15 +20,13 @@ import DecimalInput from "@/src/components/admin/form/DecimalInput";
 import { adminInputClass } from "@/src/components/admin/form/FormFields";
 import { useHotelOptions } from "@/src/hooks/admin/useHotels";
 import { useDriverOptions } from "@/src/hooks/admin/useDrivers";
+import type { VehicleOption } from "@/src/types/admin/drivers.types";
 import { useVehicleOptions } from "@/src/hooks/admin/useVehicles";
 import { useTourOptions } from "@/src/hooks/admin/useAdminLists";
 import { useDurationLabel } from "@/src/hooks/admin/useDurationLabel";
 import { useRoomTypeLabel } from "@/src/hooks/useRoomTypeLabel";
 import { fullName, formatNumber } from "@/src/utlis/admin/format";
-import {
-  PROGRAM_MAX_LENGTH,
-  tourProgram,
-} from "@/src/utlis/admin/tourProgram";
+import { PROGRAM_MAX_LENGTH, tourProgram } from "@/src/utlis/admin/tourProgram";
 import { pickLocalization } from "@/src/types/admin/website.types";
 import {
   CUSTOM_ROOM_TYPE_MAX_LENGTH,
@@ -48,6 +46,7 @@ import {
   type BookingType,
 } from "@/src/types/admin/bookings.types";
 import { cn } from "@/src/utlis/cn";
+import VehicleConflicts from "./VehicleConflicts";
 
 export const emptyItem = (type: BookingItemType): BookingItemPayload => ({
   type,
@@ -73,6 +72,8 @@ export function presetItems(type: BookingType): BookingItemPayload[] {
         emptyItem("INSURANCE"),
         emptyItem("SIM_CARD"),
       ];
+    case "RENTAL":
+      return [emptyItem("VEHICLE")];
     default:
       return [emptyItem("OTHER")];
   }
@@ -343,8 +344,16 @@ export default function BookingItemsField({
   onChange,
   currency,
   disabled,
+  bookingId,
+  startDate,
+  endDate,
 }: {
   bookingType: BookingType;
+  /** Of the booking: a rented car is out for all of it. */
+  startDate: string;
+  endDate: string;
+  /** Once saved, so it isn't reported as clashing with itself. */
+  bookingId?: string;
   value: BookingItemPayload[];
   onChange: (value: BookingItemPayload[]) => void;
   currency: string;
@@ -362,6 +371,8 @@ export default function BookingItemsField({
   const allowed = ALLOWED_ITEM_TYPES[bookingType];
   // A package has one price for everything, so its lines only have a cost
   const costsOnly = bookingType === "PACKAGE";
+  // The car goes without a driver, on the dates of the booking
+  const isRental = bookingType === "RENTAL";
 
   const update = (index: number, patch: Partial<BookingItemPayload>) =>
     onChange(value.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -419,6 +430,24 @@ export default function BookingItemsField({
       if (!item.title.trim()) {
         patch.title = `${driver.vehicles[0].brand} ${driver.vehicles[0].model}`;
       }
+    }
+    update(index, patch);
+  };
+
+  /** Whose car it is, so our own and a driver's aren't mixed up. */
+  const ownerOf = (vehicle: VehicleOption) => {
+    const driver = drivers.data?.find((d) => d.id === vehicle.driverId);
+    return vehicle.ownership === "DRIVER" && driver
+      ? fullName(driver)
+      : t(`vehicles.ownerships.${vehicle.ownership}`);
+  };
+
+  /** A rented car names its own line. */
+  const onVehicleChange = (index: number, vehicleId: string | null) => {
+    const vehicle = vehicles.data?.find((v) => v.id === vehicleId);
+    const patch: Partial<BookingItemPayload> = { vehicleId };
+    if (isRental && vehicle && !value[index].title.trim()) {
+      patch.title = `${vehicle.brand} ${vehicle.model}`;
     }
     update(index, patch);
   };
@@ -661,32 +690,34 @@ export default function BookingItemsField({
               item.type === "TOUR" ||
               item.type === "GUIDE") && (
               <div className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <label className="block">
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {t("vehicles.driver")}
-                  </span>
-                  <Select
-                    value={item.driverId ?? "__none__"}
-                    onValueChange={(next) =>
-                      onDriverChange(index, next === "__none__" ? "" : next)
-                    }
-                    disabled={disabled}
-                  >
-                    <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      <SelectItem value="__none__">
-                        {t("vehicles.noDriver")}
-                      </SelectItem>
-                      {(drivers.data ?? []).map((driver) => (
-                        <SelectItem key={driver.id} value={driver.id}>
-                          {fullName(driver)}
+                {!isRental && (
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      {t("vehicles.driver")}
+                    </span>
+                    <Select
+                      value={item.driverId ?? "__none__"}
+                      onValueChange={(next) =>
+                        onDriverChange(index, next === "__none__" ? "" : next)
+                      }
+                      disabled={disabled}
+                    >
+                      <SelectTrigger className="h-10 rounded-xl border-gray-200 bg-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        <SelectItem value="__none__">
+                          {t("vehicles.noDriver")}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
+                        {(drivers.data ?? []).map((driver) => (
+                          <SelectItem key={driver.id} value={driver.id}>
+                            {fullName(driver)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                )}
                 <label className="block">
                   <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
                     {t("vehicles.vehicle")}
@@ -694,9 +725,7 @@ export default function BookingItemsField({
                   <Select
                     value={item.vehicleId ?? "__none__"}
                     onValueChange={(next) =>
-                      update(index, {
-                        vehicleId: next === "__none__" ? null : next,
-                      })
+                      onVehicleChange(index, next === "__none__" ? null : next)
                     }
                     disabled={disabled}
                   >
@@ -705,11 +734,14 @@ export default function BookingItemsField({
                     </SelectTrigger>
                     <SelectContent className="max-h-72">
                       <SelectItem value="__none__">
-                        {t("bookings.noVehicle")}
+                        {t(
+                          isRental ? "rental.notInList" : "bookings.noVehicle"
+                        )}
                       </SelectItem>
                       {(vehicles.data ?? [])
                         .filter(
                           (vehicle) =>
+                            isRental ||
                             !item.driverId ||
                             vehicle.driverId === item.driverId ||
                             // A company car has no driver of its own
@@ -720,6 +752,7 @@ export default function BookingItemsField({
                           <SelectItem key={vehicle.id} value={vehicle.id}>
                             {vehicle.brand} {vehicle.model}
                             {vehicle.year ? ` · ${vehicle.year}` : ""}
+                            {isRental && ` · ${ownerOf(vehicle)}`}
                           </SelectItem>
                         ))}
                     </SelectContent>
@@ -754,8 +787,8 @@ export default function BookingItemsField({
                     </Select>
                   </label>
                 )}
-                {serviceDates(index)}
-                {item.driverId && (
+                {!isRental && serviceDates(index)}
+                {!isRental && item.driverId && (
                   <div>
                     {numberInput(index, "tipAmount", t("bookings.tip"))}
                     <p className="mt-1 text-xs text-gray-500">
@@ -763,6 +796,22 @@ export default function BookingItemsField({
                     </p>
                   </div>
                 )}
+              </div>
+            )}
+            {item.vehicleId && (
+              <div className="mb-2 empty:hidden">
+                {/* A rental needs the car to itself; other trips can share it */}
+                <VehicleConflicts
+                  vehicleId={item.vehicleId}
+                  from={isRental ? startDate : item.serviceDate || startDate}
+                  to={
+                    isRental
+                      ? endDate
+                      : item.endDate || (item.serviceDate ? null : endDate)
+                  }
+                  excludeId={bookingId}
+                  type={isRental ? undefined : "RENTAL"}
+                />
               </div>
             )}
 

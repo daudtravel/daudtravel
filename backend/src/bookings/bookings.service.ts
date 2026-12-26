@@ -30,6 +30,15 @@ import {
 } from '@/common/utils/date-only.util';
 import { normalizeRoomTypeValue } from '@/common/utils/room-types.util';
 import { assertBookingDates, assertItemDates } from './booking-dates';
+import {
+  assertRental,
+  busyPeriod,
+  formatRental,
+  overlaps,
+  RENTAL_SELECT,
+  rentalData,
+  rentalItem,
+} from './booking-rental';
 import { agreedPriceFor, computeTotals, money } from './booking-totals';
 import {
   BOOKING_SORT_FIELDS,
@@ -39,6 +48,7 @@ import {
   DraftFromOrderQueryDto,
   ListBookingsQueryDto,
   UpdateBookingDto,
+  VehicleConflictsQueryDto,
 } from './dto/bookings.dto';
 
 /** Which permission module covers which kind of booking. */
@@ -47,12 +57,14 @@ export const MODULE_BY_TYPE: Record<BookingType, PermissionModule> = {
   [BookingType.TOUR]: PermissionModule.BOOKINGS_TOUR,
   [BookingType.TRANSFER]: PermissionModule.BOOKINGS_TOUR,
   [BookingType.PACKAGE]: PermissionModule.BOOKINGS_PACKAGE,
+  [BookingType.RENTAL]: PermissionModule.BOOKINGS_RENTAL,
 };
 
 export const BOOKING_MODULES = [
   PermissionModule.BOOKINGS_HOTEL,
   PermissionModule.BOOKINGS_TOUR,
   PermissionModule.BOOKINGS_PACKAGE,
+  PermissionModule.BOOKINGS_RENTAL,
 ];
 
 /** Lines that make sense for each kind of booking. */
@@ -78,6 +90,11 @@ const ALLOWED_ITEM_TYPES: Record<BookingType, BookingItemType[]> = {
   ],
   // A package is exactly the mix the brief describes: hotel + car + extras
   [BookingType.PACKAGE]: Object.values(BookingItemType),
+  [BookingType.RENTAL]: [
+    BookingItemType.VEHICLE,
+    BookingItemType.INSURANCE,
+    BookingItemType.OTHER,
+  ],
 };
 
 const ITEM_SELECT = {
@@ -108,7 +125,16 @@ const ITEM_SELECT = {
     select: { id: true, firstName: true, lastName: true, phone: true },
   },
   vehicle: {
-    select: { id: true, brand: true, model: true, year: true, type: true },
+    select: {
+      id: true,
+      brand: true,
+      model: true,
+      year: true,
+      type: true,
+      plateNumber: true,
+      ownership: true,
+      driver: { select: { id: true, firstName: true, lastName: true } },
+    },
   },
   tour: { select: { id: true } },
 } satisfies Prisma.BookingItemSelect;
@@ -168,6 +194,7 @@ const BOOKING_SELECT = {
     orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }],
     select: COMMISSION_SELECT,
   },
+  rental: { select: RENTAL_SELECT },
 } satisfies Prisma.BookingSelect;
 
 type BookingRow = Prisma.BookingGetPayload<{ select: typeof BOOKING_SELECT }>;
@@ -204,6 +231,7 @@ export class BookingsService {
       paidAmount: Number(row.paidAmount),
       balanceDue: Number(row.balanceDue),
       profit: Number(profit),
+      rental: formatRental(row.rental),
       source: row.tourOrderId || row.transferOrderId ? 'website' : 'manual',
       items: row.items.map((item) => ({
         ...item,
@@ -600,21 +628,100 @@ export class BookingsService {
     return this.format(row);
   }
 
+  /**
+   * Other bookings that use a car in the same days. Only a warning, so it
+   * covers everyone's bookings; the number, the client and the link are left
+   * out for those the user may not open.
+   */
+  async vehicleConflicts(user: AuthUser, query: VehicleConflictsQueryDto) {
+    const period = {
+      from: parseDateOnly(query.from, 'from'),
+      to: parseDateOnly(query.to, 'to'),
+    };
+    assertBookingDates(period.from, period.to);
+
+    const items = await this.prisma.bookingItem.findMany({
+      where: {
+        vehicleId: query.vehicleId,
+        booking: {
+          status: { not: BookingStatus.CANCELLED },
+          ...(query.type && { type: query.type }),
+          ...(query.excludeId && { NOT: { id: query.excludeId } }),
+        },
+      },
+      select: {
+        serviceDate: true,
+        endDate: true,
+        booking: {
+          select: {
+            id: true,
+            number: true,
+            type: true,
+            touristName: true,
+            startDate: true,
+            endDate: true,
+            createdById: true,
+          },
+        },
+      },
+      orderBy: [{ booking: { startDate: 'desc' } }, { id: 'asc' }],
+      take: 5000,
+    });
+
+    return {
+      data: items
+        .map(({ booking, ...item }) => ({
+          booking,
+          busy: busyPeriod({ ...booking, item }),
+        }))
+        .filter(({ busy }) => overlaps(busy, period))
+        .slice(0, 20)
+        .map(({ booking, busy }) => {
+          const visible = this.access.canAccessRecord(
+            user,
+            this.moduleFor(booking.type),
+            'view',
+            booking.createdById,
+          );
+          return {
+            type: booking.type,
+            from: formatDateOnly(busy.from),
+            to: formatDateOnly(busy.to),
+            booking: visible
+              ? {
+                  id: booking.id,
+                  number: booking.number,
+                  touristName: booking.touristName,
+                }
+              : null,
+          };
+        }),
+    };
+  }
+
   // ----------------------------------------------------------------- write
 
   async create(user: AuthUser, dto: CreateBookingDto) {
     this.assertCanCreate(user, dto.type);
 
-    const items = dto.items ?? [];
-    const commissions = dto.commissions ?? [];
-    this.validateItemTypes(dto.type, items);
-    assertItemDates(items);
-    await this.assertReferencesExist(items, commissions, dto.referrerId);
-    await this.assertOrderLink(dto.tourOrderId, dto.transferOrderId);
-
     const startDate = parseDateOnly(dto.startDate, 'startDate');
     const endDate = parseOptionalDateOnly(dto.endDate, 'endDate');
     assertBookingDates(startDate, endDate);
+
+    const isRental = dto.type === BookingType.RENTAL;
+    let items = dto.items ?? [];
+    const commissions = dto.commissions ?? [];
+    this.validateItemTypes(dto.type, items);
+    if (isRental) {
+      assertRental(
+        items.map((item) => item.type),
+        endDate,
+      );
+      items = items.map((item) => rentalItem(item, startDate, endDate));
+    }
+    assertItemDates(items);
+    await this.assertReferencesExist(items, commissions, dto.referrerId);
+    await this.assertOrderLink(dto.tourOrderId, dto.transferOrderId);
 
     const currency = dto.currency ?? Currency.GEL;
     const fxRate = await this.currency.getRate(currency, startDate);
@@ -667,6 +774,7 @@ export class BookingsService {
             this.itemData(item, index, agreedPrice !== null),
           ),
         },
+        ...(isRental && { rental: { create: rentalData(dto.rental ?? {}) } }),
         commissions: {
           create: commissions.map((commission, index) => ({
             partnerId: commission.partnerId ?? null,
@@ -707,6 +815,8 @@ export class BookingsService {
         paidAmount: true,
         tourOrderId: true,
         transferOrderId: true,
+        items: { select: { type: true } },
+        rental: { select: { depositReturnedAt: true } },
       },
     });
     if (!existing) throw new NotFoundException('NOT_FOUND');
@@ -728,19 +838,6 @@ export class BookingsService {
       );
     }
 
-    const items = dto.items;
-    const commissions = dto.commissions;
-    if (items) {
-      this.validateItemTypes(type, items);
-      assertItemDates(items);
-    }
-    await this.assertReferencesExist(
-      items ?? [],
-      commissions ?? [],
-      dto.referrerId,
-    );
-    await this.assertOrderLink(dto.tourOrderId, dto.transferOrderId, id);
-
     const startDate = dto.startDate
       ? parseDateOnly(dto.startDate, 'startDate')
       : existing.startDate;
@@ -748,13 +845,38 @@ export class BookingsService {
       dto.endDate !== undefined
         ? parseOptionalDateOnly(dto.endDate, 'endDate')
         : undefined;
+    const finalEndDate = endDate !== undefined ? endDate : existing.endDate;
     // Moving only the start must not pass the end already on file
     if (dto.startDate || endDate) {
-      assertBookingDates(
-        startDate,
-        endDate !== undefined ? endDate : existing.endDate,
-      );
+      assertBookingDates(startDate, finalEndDate);
     }
+
+    const isRental = type === BookingType.RENTAL;
+    let items = dto.items;
+    const commissions = dto.commissions;
+    if (items) this.validateItemTypes(type, items);
+    if (isRental) {
+      assertRental(
+        (items ?? existing.items).map((item) => item.type),
+        finalEndDate,
+      );
+      items = items?.map((item) => rentalItem(item, startDate, finalEndDate));
+    }
+    if (items) assertItemDates(items);
+    // Validated before anything is written
+    const rental =
+      isRental && (dto.rental || !existing.rental)
+        ? rentalData(
+            dto.rental ?? {},
+            existing.rental?.depositReturnedAt ?? null,
+          )
+        : null;
+    await this.assertReferencesExist(
+      items ?? [],
+      commissions ?? [],
+      dto.referrerId,
+    );
+    await this.assertOrderLink(dto.tourOrderId, dto.transferOrderId, id);
 
     const currency = dto.currency ?? existing.currency;
     // Re-snapshot the rate when the money or the date changed
@@ -806,6 +928,28 @@ export class BookingsService {
             await tx.bookingItem.create({ data: { ...data, bookingId: id } });
           }
         }
+      }
+
+      if (rental) {
+        await tx.bookingRental.upsert({
+          where: { bookingId: id },
+          create: { bookingId: id, ...rental },
+          update: rental,
+        });
+      }
+      if (!isRental && existing.rental) {
+        await tx.bookingRental.delete({ where: { bookingId: id } });
+      }
+      // The car follows the booking when only the dates were sent
+      if (isRental && !items) {
+        await tx.bookingItem.updateMany({
+          where: { bookingId: id },
+          data: { driverId: null, tipAmount: null },
+        });
+        await tx.bookingItem.updateMany({
+          where: { bookingId: id, type: BookingItemType.VEHICLE },
+          data: { serviceDate: startDate, endDate: finalEndDate },
+        });
       }
 
       // Lines that were not sent may still hold prices from before the switch

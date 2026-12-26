@@ -962,7 +962,10 @@
     "RANGE_TOO_LONG": "That period is too long (62 days at most).",
     "ACCOMMODATION_NOT_FOUND": "That website listing no longer exists.",
     "ACCOMMODATION_ALREADY_LINKED": "This website listing is already linked to another hotel.",
-    "USER_ALREADY_LINKED": "This user is already linked to another partner."
+    "USER_ALREADY_LINKED": "This user is already linked to another partner.",
+    "RENTAL_NEEDS_ONE_VEHICLE": "A car rental needs exactly one vehicle line. For two cars, make two bookings.",
+    "RENTAL_END_DATE_REQUIRED": "Enter the end date of the rental.",
+    "RETURN_MILEAGE_TOO_LOW": "The return mileage cannot be lower than at handover."
   },
   "users": {
     "title": "Users",
@@ -1081,7 +1084,8 @@
     "CALENDAR": "Calendar",
     "CURRENCY": "Exchange rates",
     "WEBSITE": "Website content",
-    "ONLINE_ORDERS": "Online orders & payments"
+    "ONLINE_ORDERS": "Online orders & payments",
+    "BOOKINGS_RENTAL": "Car rental"
   },
   "moduleHints": {
     "BOOKINGS_HOTEL": "Hotel reservations, rooms, commissions",
@@ -1096,7 +1100,8 @@
     "CALENDAR": "Calendar notes and schedule",
     "CURRENCY": "Exchange rates (view / update)",
     "WEBSITE": "Tours, transfers, hotels, FAQ, videos, payment links on the site",
-    "ONLINE_ORDERS": "Website bookings, payments and insurance applications"
+    "ONLINE_ORDERS": "Website bookings, payments and insurance applications",
+    "BOOKINGS_RENTAL": "Cars without a driver, deposit, handover and return"
   },
   "profile": {
     "title": "My profile",
@@ -1337,7 +1342,8 @@
       "HOTEL": "Hotel",
       "TOUR": "Tour",
       "TRANSFER": "Transfer",
-      "PACKAGE": "Package"
+      "PACKAGE": "Package",
+      "RENTAL": "Car rental"
     },
     "statuses": {
       "PENDING": "Pending",
@@ -1631,5 +1637,28 @@
     "notLinked": "Your account isn't linked to a partner record, so your commission shows as 0. An administrator can link it on the Partners page.",
     "cannotOpen": "You don't have access to open this booking.",
     "empty": "No bookings this month"
+  },
+  "rental": {
+    "title": "Rental details",
+    "formHint": "The car's owner and the office notes are not shown on the voucher.",
+    "owner": "Car owner",
+    "ownerPlaceholder": "For a car taken from someone else",
+    "ownerPhone": "Owner's phone",
+    "notInList": "Not in the list",
+    "plate": "Plate",
+    "deposit": "Deposit",
+    "depositHint": "Not income and not part of the total.",
+    "depositHeld": "Held",
+    "depositReturned": "Returned",
+    "handover": "Handover",
+    "return": "Return",
+    "when": "Date and time",
+    "date": "Date",
+    "time": "Time",
+    "place": "Place",
+    "mileage": "Mileage",
+    "fuel": "Fuel",
+    "officeNotes": "Office note",
+    "conflictTitle": "This car is in another booking on these dates. You can still save."
   }
 }

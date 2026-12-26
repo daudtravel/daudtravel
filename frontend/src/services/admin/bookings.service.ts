@@ -6,7 +6,9 @@ import type {
   BookingPayload,
   BookingStatus,
   BookingSummaryRow,
+  BookingType,
   LinkedOrders,
+  VehicleConflict,
 } from "@/src/types/admin/bookings.types";
 import { cleanParams } from "./access.service";
 
@@ -28,6 +30,20 @@ export const bookingsApi = {
 
   get: async (id: string): Promise<Booking> =>
     (await axiosInstance.get<{ data: Booking }>(`/bookings/${id}`)).data.data,
+
+  vehicleConflicts: async (params: {
+    vehicleId: string;
+    from: string;
+    to: string;
+    excludeId?: string;
+    type?: BookingType;
+  }): Promise<VehicleConflict[]> =>
+    (
+      await axiosInstance.get<{ data: VehicleConflict[] }>(
+        "/bookings/vehicle-conflicts",
+        { params }
+      )
+    ).data.data,
 
   linkedOrders: async (): Promise<LinkedOrders> =>
     (await axiosInstance.get<{ data: LinkedOrders }>("/bookings/linked-orders"))

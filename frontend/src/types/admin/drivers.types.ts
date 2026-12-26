@@ -54,6 +54,7 @@ export interface VehicleOption {
   seats: number;
   plateNumber: string | null;
   driverId: string | null;
+  ownership: VehicleOwnership;
 }
 
 export interface VehiclePayload {

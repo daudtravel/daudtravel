@@ -32,6 +32,7 @@ import {
 import { cn } from "@/src/utlis/cn";
 import BookingItemDetails from "./BookingItemDetails";
 import BookingPrograms from "./BookingPrograms";
+import BookingRentalPanel from "./BookingRentalPanel";
 import { bookingNumber, STATUS_TONE } from "./BookingDetailView";
 
 /**
@@ -304,6 +305,8 @@ export default function BookingVoucherView({ id }: { id: string }) {
           )}
         </table>
       </Panel>
+
+      {b.rental && <BookingRentalPanel booking={b} />}
 
       <BookingPrograms items={b.items} />
 

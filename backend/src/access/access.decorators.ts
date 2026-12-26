@@ -57,6 +57,7 @@ export const LOOKUP_CONSUMERS: PermissionCheck[] = [
   PermissionModule.BOOKINGS_HOTEL,
   PermissionModule.BOOKINGS_TOUR,
   PermissionModule.BOOKINGS_PACKAGE,
+  PermissionModule.BOOKINGS_RENTAL,
   PermissionModule.DRIVERS,
   PermissionModule.HOTELS,
   PermissionModule.PARTNERS,
