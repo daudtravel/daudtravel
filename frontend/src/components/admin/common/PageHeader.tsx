@@ -18,6 +18,8 @@ interface PageHeaderProps {
   printTitle?: string;
   /** Human readable summary of active filters for printouts. */
   printFilters?: string;
+  /** Print who made the printout (default true; off on client documents). */
+  printAuthor?: boolean;
   className?: string;
 }
 
@@ -29,6 +31,7 @@ export default function PageHeader({
   backLabel,
   printTitle,
   printFilters,
+  printAuthor,
   className,
 }: PageHeaderProps) {
   const t = useTranslations("admin.form");
@@ -38,6 +41,7 @@ export default function PageHeader({
       <PrintHeader
         title={printTitle ?? (typeof title === "string" ? title : "")}
         filters={printFilters}
+        showAuthor={printAuthor}
       />
       <div
         className={cn(

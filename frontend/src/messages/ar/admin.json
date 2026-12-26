@@ -1403,6 +1403,8 @@
     "details": "التفاصيل",
     "fxRate": "سعر الصرف",
     "countLabel": "{count, plural, zero {# حجز} one {حجز واحد} two {حجزان} few {# حجوزات} many {# حجزًا} other {# حجز}}",
+    "voucher": "القسيمة",
+    "voucherHint": "نسخة العميل: من دون التكاليف أو الربح أو العمولات أو الملاحظات.",
     "printVoucher": "طباعة القسيمة",
     "printInternal": "طباعة داخلية",
     "roomType": "نوع الغرفة",

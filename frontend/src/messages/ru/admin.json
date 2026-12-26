@@ -1403,6 +1403,8 @@
     "details": "Подробности",
     "fxRate": "Курс",
     "countLabel": "{count, plural, one {# бронь} few {# брони} many {# броней} other {# брони}}",
+    "voucher": "Ваучер",
+    "voucherHint": "Экземпляр клиента: без затрат, прибыли, комиссий и заметок.",
     "printVoucher": "Печать ваучера",
     "printInternal": "Печать для офиса",
     "roomType": "Тип номера",

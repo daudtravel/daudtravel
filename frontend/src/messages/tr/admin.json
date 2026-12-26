@@ -1403,6 +1403,8 @@
     "details": "Ayrıntılar",
     "fxRate": "Kur",
     "countLabel": "{count, plural, one {# rezervasyon} other {# rezervasyon}}",
+    "voucher": "Voucher",
+    "voucherHint": "Müşteri nüshası: maliyet, kâr, komisyon ve notlar yer almaz.",
     "printVoucher": "Voucher yazdır",
     "printInternal": "Ofis çıktısı",
     "roomType": "Oda tipi",

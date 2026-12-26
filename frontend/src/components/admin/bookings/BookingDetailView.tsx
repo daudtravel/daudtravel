@@ -1,12 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
-  BedDouble,
-  Building2,
-  Car,
   CheckCircle2,
   FileText,
   Mail,
@@ -33,7 +30,6 @@ import {
   useSupplierPaid,
 } from "@/src/hooks/admin/useBookings";
 import { usePermissions } from "@/src/components/admin/access/usePermissions";
-import { useRoomTypeLabel } from "@/src/hooks/useRoomTypeLabel";
 import { useApiErrorMessage } from "@/src/utlis/admin/errors";
 import {
   formatDateOnly,
@@ -47,6 +43,7 @@ import {
   type BookingStatus,
 } from "@/src/types/admin/bookings.types";
 import { cn } from "@/src/utlis/cn";
+import BookingItemDetails from "./BookingItemDetails";
 
 export function bookingNumber(booking: { number: number }) {
   return `BK-${String(booking.number).padStart(6, "0")}`;
@@ -85,7 +82,6 @@ export default function BookingDetailView({ id }: { id: string }) {
   const router = useRouter();
   const errorMessage = useApiErrorMessage();
   const { can } = usePermissions();
-  const roomTypeLabel = useRoomTypeLabel();
 
   const { data: booking, isLoading, isError } = useBooking(id);
   const changeStatus = useBookingStatus();
@@ -94,34 +90,6 @@ export default function BookingDetailView({ id }: { id: string }) {
   const deleteBooking = useDeleteBooking();
 
   const [toDelete, setToDelete] = useState(false);
-  /** The voucher leaves out what we pay and what we keep. */
-  const [printMode, setPrintMode] = useState<"internal" | "voucher">(
-    "internal"
-  );
-  const [printing, setPrinting] = useState(false);
-
-  useEffect(() => {
-    if (!printing) return;
-    const done = () => {
-      setPrinting(false);
-      setPrintMode("internal");
-    };
-    window.addEventListener("afterprint", done, { once: true });
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => window.print());
-    });
-    return () => {
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
-      window.removeEventListener("afterprint", done);
-    };
-  }, [printing]);
-
-  const print = useCallback((mode: "internal" | "voucher") => {
-    setPrintMode(mode);
-    setPrinting(true);
-  }, []);
 
   const money = useCallback(
     (amount: number, currency: string) =>
@@ -159,7 +127,6 @@ export default function BookingDetailView({ id }: { id: string }) {
   }
 
   const b: Booking = booking;
-  const internalOnly = printMode === "voucher" ? "print:hidden" : undefined;
 
   const onStatus = async (status: BookingStatus) => {
     try {
@@ -191,11 +158,14 @@ export default function BookingDetailView({ id }: { id: string }) {
         printTitle={`${bookingNumber(b)} — ${b.touristName}`}
         actions={
           <>
-            <Button variant="outline" onClick={() => print("voucher")}>
+            <Button
+              variant="outline"
+              onClick={() => router.push(adminPaths.bookingVoucher(id))}
+            >
               <FileText />
               {t("bookings.printVoucher")}
             </Button>
-            <Button variant="outline" onClick={() => print("internal")}>
+            <Button variant="outline" onClick={() => window.print()}>
               <Printer />
               {t("bookings.printInternal")}
             </Button>
@@ -309,7 +279,7 @@ export default function BookingDetailView({ id }: { id: string }) {
                 {money(b.balanceDue, b.currency)}
               </dd>
             </div>
-            <div className={internalOnly}>
+            <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                 {t("bookings.profit")}
               </dt>
@@ -373,13 +343,13 @@ export default function BookingDetailView({ id }: { id: string }) {
                 <th className="px-5 py-3 text-end">
                   {t("bookings.salePrice")}
                 </th>
-                <th className={cn("px-5 py-3 text-end", internalOnly)}>
+                <th className="px-5 py-3 text-end">
                   {t("bookings.costPrice")}
                 </th>
-                <th className={cn("px-5 py-3 text-end", internalOnly)}>
+                <th className="px-5 py-3 text-end">
                   {t("bookings.itemProfit")}
                 </th>
-                <th className={cn("px-5 py-3 text-center", internalOnly)}>
+                <th className="px-5 py-3 text-center">
                   {t("bookings.supplierPaid")}
                 </th>
               </tr>
@@ -397,74 +367,24 @@ export default function BookingDetailView({ id }: { id: string }) {
                     </p>
                   </td>
                   <td className="px-5 py-3 text-xs text-gray-600">
-                    {item.hotel && (
-                      <p className="flex items-center gap-1">
-                        <Building2 className="h-3 w-3 text-gray-400" />
-                        {item.hotel.name}
-                      </p>
-                    )}
-                    {/* Even without a hotel on file (none picked, or deleted) */}
-                    {(item.roomType || item.roomNumber) && (
-                      <p className="flex items-center gap-1">
-                        <BedDouble className="h-3 w-3 shrink-0 text-gray-400" />
-                        <span>
-                          {item.roomType && (
-                            <span dir="auto">
-                              {roomTypeLabel(item.roomType)}
-                            </span>
-                          )}
-                          {item.roomType && item.roomNumber ? " · " : null}
-                          {item.roomNumber
-                            ? `${t("bookings.roomNumber")} ${item.roomNumber}`
-                            : null}
-                        </span>
-                      </p>
-                    )}
-                    {(item.checkIn || item.checkOut) && (
-                      <p>
-                        {formatDateOnly(item.checkIn, locale)} →{" "}
-                        {formatDateOnly(item.checkOut, locale)}
-                      </p>
-                    )}
-                    {item.driver && (
-                      <p className="flex items-center gap-1">
-                        <User className="h-3 w-3 text-gray-400" />
-                        {fullName(item.driver)}
-                      </p>
-                    )}
-                    {item.vehicle && (
-                      <p className="flex items-center gap-1">
-                        <Car className="h-3 w-3 text-gray-400" />
-                        {item.vehicle.brand} {item.vehicle.model}
-                        {item.vehicle.year ? ` · ${item.vehicle.year}` : ""}
-                      </p>
-                    )}
-                    {item.serviceDate && (
-                      <p>{formatDateOnly(item.serviceDate, locale)}</p>
-                    )}
+                    <BookingItemDetails item={item} />
                     {item.notes && <p className="italic">{item.notes}</p>}
                   </td>
                   <td className="px-5 py-3 text-end font-semibold tabular-nums">
                     {money(item.salePrice, b.currency)}
                   </td>
-                  <td
-                    className={cn(
-                      "px-5 py-3 text-end tabular-nums text-gray-600",
-                      internalOnly
-                    )}
-                  >
+                  <td className="px-5 py-3 text-end tabular-nums text-gray-600">
                     {money(item.costPrice, b.currency)}
                   </td>
                   <td
                     className={cn(
                       "px-5 py-3 text-end font-semibold tabular-nums",
-                      item.profit < 0 ? "text-red-600" : "text-gray-700",
-                      internalOnly
+                      item.profit < 0 ? "text-red-600" : "text-gray-700"
                     )}
                   >
                     {money(item.profit, b.currency)}
                   </td>
-                  <td className={cn("px-5 py-3 text-center", internalOnly)}>
+                  <td className="px-5 py-3 text-center">
                     {can("BOOKINGS_HOTEL", "edit") ||
                     can("BOOKINGS_TOUR", "edit") ||
                     can("BOOKINGS_PACKAGE", "edit") ? (
@@ -494,21 +414,10 @@ export default function BookingDetailView({ id }: { id: string }) {
                 <td className="px-5 py-3 text-end tabular-nums">
                   {money(b.totalPrice, b.currency)}
                 </td>
-                <td
-                  className={cn(
-                    "px-5 py-3 text-end tabular-nums",
-                    internalOnly
-                  )}
-                >
+                <td className="px-5 py-3 text-end tabular-nums">
                   {money(b.totalCost, b.currency)}
                 </td>
-                <td
-                  className={cn(
-                    "px-5 py-3 text-end tabular-nums",
-                    internalOnly
-                  )}
-                  colSpan={2}
-                >
+                <td className="px-5 py-3 text-end tabular-nums" colSpan={2}>
                   {money(b.totalPrice - b.totalCost, b.currency)}
                 </td>
               </tr>
@@ -519,71 +428,69 @@ export default function BookingDetailView({ id }: { id: string }) {
 
       {/* Commissions */}
       {b.commissions.length > 0 && (
-        <div className={internalOnly}>
-          <Panel
-            title={t("bookings.commissions")}
-            description={t("bookings.commissionsHint")}
-            noPadding
-          >
-            <ul className="divide-y divide-gray-50">
-              {b.commissions.map((commission) => (
-                <li
-                  key={commission.id}
-                  className="flex flex-wrap items-center gap-3 px-5 py-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-gray-900">
-                      {commission.partner?.name ?? commission.recipientName}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      {t(`bookings.commissionKinds.${commission.kind}`)}
-                      {commission.driver
-                        ? ` · ${fullName(commission.driver)}`
-                        : ""}
-                      {commission.rate !== null
-                        ? ` · ${formatNumber(commission.rate, locale)}%`
-                        : ""}
-                      {commission.note ? ` · ${commission.note}` : ""}
-                    </p>
-                  </div>
-                  <p className="font-bold tabular-nums text-gray-900">
-                    {money(commission.amount, b.currency)}
+        <Panel
+          title={t("bookings.commissions")}
+          description={t("bookings.commissionsHint")}
+          noPadding
+        >
+          <ul className="divide-y divide-gray-50">
+            {b.commissions.map((commission) => (
+              <li
+                key={commission.id}
+                className="flex flex-wrap items-center gap-3 px-5 py-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-gray-900">
+                    {commission.partner?.name ?? commission.recipientName}
                   </p>
-                  {can("BOOKINGS_HOTEL", "edit") ||
-                  can("BOOKINGS_TOUR", "edit") ||
-                  can("BOOKINGS_PACKAGE", "edit") ? (
-                    <label className="flex items-center gap-2 text-xs text-gray-600 print:hidden">
-                      <Switch
-                        checked={commission.paid}
-                        disabled={commissionPaid.isPending}
-                        onCheckedChange={(checked) =>
-                          commissionPaid
-                            .mutateAsync({
-                              commissionId: commission.id,
-                              paid: checked,
-                            })
-                            .catch((error) => toast.error(errorMessage(error)))
-                        }
-                        aria-label={t("bookings.commissionPaid")}
-                      />
-                      {t("bookings.commissionPaid")}
-                    </label>
-                  ) : (
-                    commission.paid && (
-                      <CheckCircle2 className="h-4 w-4 text-brand-green" />
-                    )
-                  )}
-                </li>
-              ))}
-            </ul>
-            <div className="flex justify-between bg-gray-50 px-5 py-3 font-bold">
-              <span>{t("bookings.totalCommission")}</span>
-              <span className="tabular-nums">
-                {money(b.totalCommission, b.currency)}
-              </span>
-            </div>
-          </Panel>
-        </div>
+                  <p className="text-xs text-gray-500">
+                    {t(`bookings.commissionKinds.${commission.kind}`)}
+                    {commission.driver
+                      ? ` · ${fullName(commission.driver)}`
+                      : ""}
+                    {commission.rate !== null
+                      ? ` · ${formatNumber(commission.rate, locale)}%`
+                      : ""}
+                    {commission.note ? ` · ${commission.note}` : ""}
+                  </p>
+                </div>
+                <p className="font-bold tabular-nums text-gray-900">
+                  {money(commission.amount, b.currency)}
+                </p>
+                {can("BOOKINGS_HOTEL", "edit") ||
+                can("BOOKINGS_TOUR", "edit") ||
+                can("BOOKINGS_PACKAGE", "edit") ? (
+                  <label className="flex items-center gap-2 text-xs text-gray-600 print:hidden">
+                    <Switch
+                      checked={commission.paid}
+                      disabled={commissionPaid.isPending}
+                      onCheckedChange={(checked) =>
+                        commissionPaid
+                          .mutateAsync({
+                            commissionId: commission.id,
+                            paid: checked,
+                          })
+                          .catch((error) => toast.error(errorMessage(error)))
+                      }
+                      aria-label={t("bookings.commissionPaid")}
+                    />
+                    {t("bookings.commissionPaid")}
+                  </label>
+                ) : (
+                  commission.paid && (
+                    <CheckCircle2 className="h-4 w-4 text-brand-green" />
+                  )
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-between bg-gray-50 px-5 py-3 font-bold">
+            <span>{t("bookings.totalCommission")}</span>
+            <span className="tabular-nums">
+              {money(b.totalCommission, b.currency)}
+            </span>
+          </div>
+        </Panel>
       )}
 
       {/* Details */}
@@ -595,15 +502,13 @@ export default function BookingDetailView({ id }: { id: string }) {
           <Field label={t("bookings.referrer")}>
             {b.referrer?.name ?? <span className="text-gray-300">—</span>}
           </Field>
-          <div className={internalOnly}>
-            <Field label={t("bookings.fxRate")}>
-              {b.currency === "GEL"
-                ? "—"
-                : `1 ${b.currency} = ${formatNumber(b.fxRate, locale, {
-                    maximumFractionDigits: 4,
-                  })} GEL`}
-            </Field>
-          </div>
+          <Field label={t("bookings.fxRate")}>
+            {b.currency === "GEL"
+              ? "—"
+              : `1 ${b.currency} = ${formatNumber(b.fxRate, locale, {
+                  maximumFractionDigits: 4,
+                })} GEL`}
+          </Field>
           <Field label={t("common.owner")}>
             {b.createdBy ? (
               fullName(b.createdBy)

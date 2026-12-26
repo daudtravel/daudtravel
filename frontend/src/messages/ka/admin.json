@@ -1403,6 +1403,8 @@
     "details": "დეტალები",
     "fxRate": "კურსი",
     "countLabel": "{count, plural, one {# ჯავშანი} other {# ჯავშანი}}",
+    "voucher": "ვაუჩერი",
+    "voucherHint": "კლიენტის ასლი: ხარჯის, მოგების, საკომისიოსა და შენიშვნების გარეშე.",
     "printVoucher": "ვაუჩერის ბეჭდვა",
     "printInternal": "შიდა ბეჭდვა",
     "roomType": "ოთახის ტიპი",

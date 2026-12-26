@@ -1403,6 +1403,8 @@
     "details": "Details",
     "fxRate": "Exchange rate",
     "countLabel": "{count, plural, one {# booking} other {# bookings}}",
+    "voucher": "Voucher",
+    "voucherHint": "The client's copy: no costs, profit, commissions or notes.",
     "printVoucher": "Print voucher",
     "printInternal": "Print internal sheet",
     "roomType": "Room type",
