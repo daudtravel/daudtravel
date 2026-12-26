@@ -893,11 +893,12 @@
     "generatedAt": "تاريخ الطباعة: {date}",
     "generatedBy": "بواسطة: {name}",
     "filtersApplied": "عوامل التصفية: {filters}",
-    "homeScreenTitle": "نافذة الطباعة لا تفتح؟",
-    "homeScreenText": "قد لا يسمح iPhone بالطباعة من أيقونة الشاشة الرئيسية. انسخ الرابط وافتحه في Safari. للحل الدائم احذف الأيقونة وأضفها من Safari مجدداً مع إيقاف «فتح كتطبيق ويب».",
+    "homeScreenTitle": "للطباعة افتح الصفحة في Safari",
+    "homeScreenText": "لا يطبع iPhone من أيقونة الشاشة الرئيسية. للحل الدائم: احذف الأيقونة وأضفها من جديد من Safari مع إيقاف «فتح كتطبيق ويب».",
     "copyLink": "نسخ الرابط",
     "linkCopied": "تم نسخ الرابط",
-    "copyFailed": "تعذّر نسخ الرابط"
+    "copyFailed": "تعذّر نسخ الرابط",
+    "openInSafari": "فتح في Safari"
   },
   "form": {
     "back": "رجوع",

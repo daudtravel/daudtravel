@@ -893,11 +893,12 @@
     "generatedAt": "Yazdırma: {date}",
     "generatedBy": "Hazırlayan: {name}",
     "filtersApplied": "Filtreler: {filters}",
-    "homeScreenTitle": "Yazdırma penceresi açılmıyor mu?",
-    "homeScreenText": "Ana ekrandaki simgeden iPhone yazdırmaya izin vermeyebilir. Bağlantıyı kopyalayıp Safari'de açın. Kalıcı çözüm: simgeyi silin, Safari'den “Web Uygulaması Olarak Aç” kapalıyken yeniden ekleyin.",
+    "homeScreenTitle": "Yazdırmak için Safari'de açın",
+    "homeScreenText": "iPhone, ana ekrandaki simgeden yazdırmıyor. Kalıcı çözüm: simgeyi silin, Safari'den “Web Uygulaması Olarak Aç” kapalıyken yeniden ekleyin.",
     "copyLink": "Bağlantıyı kopyala",
     "linkCopied": "Bağlantı kopyalandı",
-    "copyFailed": "Bağlantı kopyalanamadı"
+    "copyFailed": "Bağlantı kopyalanamadı",
+    "openInSafari": "Safari'de aç"
   },
   "form": {
     "back": "Geri",
