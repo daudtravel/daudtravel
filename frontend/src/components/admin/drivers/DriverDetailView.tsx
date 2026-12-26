@@ -490,9 +490,16 @@ export default function DriverDetailView({ id }: { id: string }) {
                   key={vehicle.id}
                   className="flex items-center gap-3 px-5 py-3"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-green-50 text-brand-green print:hidden">
-                    <Car className="h-4 w-4" />
-                  </span>
+                  {vehicle.photos.length > 0 ? (
+                    <Thumb
+                      src={vehicle.photos[0]}
+                      className="h-9 w-12 print:hidden"
+                    />
+                  ) : (
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-green-50 text-brand-green print:hidden">
+                      <Car className="h-4 w-4" />
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-gray-900">
                       {vehicle.brand} {vehicle.model}

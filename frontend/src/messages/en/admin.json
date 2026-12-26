@@ -151,7 +151,9 @@
     "assignment": "Assignment",
     "isActive": "Active vehicle",
     "isActiveHint": "Inactive vehicles are not offered in bookings",
-    "openDriver": "Open driver"
+    "openDriver": "Open driver",
+    "photos": "Photos",
+    "photosHint": "Only visible in the panel, not published on the website"
   },
   "months": {
     "long": {

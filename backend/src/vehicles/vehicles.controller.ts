@@ -9,8 +9,11 @@ import {
   Post,
   Put,
   Query,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PermissionModule } from '@prisma/client';
 import { AuthGuard } from '@/common/guards/auth.guard';
@@ -25,6 +28,7 @@ import { VehiclesService } from './vehicles.service';
 import {
   CreateVehicleDto,
   ListVehiclesQueryDto,
+  RemoveVehiclePhotoDto,
   UpdateVehicleDto,
 } from './dto/vehicles.dto';
 
@@ -82,6 +86,33 @@ export class VehiclesController {
     return {
       message: 'VEHICLE_UPDATED',
       data: await this.vehiclesService.update(user, id, dto),
+    };
+  }
+
+  @Post(':id/photos')
+  @RequirePermission(PermissionModule.DRIVERS, 'edit')
+  @UseInterceptors(FilesInterceptor('photos', 10))
+  async addPhotos(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @UploadedFiles() files: Express.Multer.File[],
+  ) {
+    return {
+      message: 'VEHICLE_PHOTOS_UPLOADED',
+      data: await this.vehiclesService.addPhotos(user, id, files),
+    };
+  }
+
+  @Delete(':id/photos')
+  @RequirePermission(PermissionModule.DRIVERS, 'edit')
+  async removePhoto(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: RemoveVehiclePhotoDto,
+  ) {
+    return {
+      message: 'VEHICLE_PHOTO_REMOVED',
+      data: await this.vehiclesService.removePhoto(user, id, dto.url),
     };
   }
 

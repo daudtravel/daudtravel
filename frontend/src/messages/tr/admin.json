@@ -151,7 +151,9 @@
     "assignment": "Atama",
     "isActive": "Aktif araç",
     "isActiveHint": "Pasif araçlar rezervasyonlarda önerilmez",
-    "openDriver": "Şoförü aç"
+    "openDriver": "Şoförü aç",
+    "photos": "Fotoğraflar",
+    "photosHint": "Yalnızca panelde görünür, sitede yayınlanmaz"
   },
   "months": {
     "long": {

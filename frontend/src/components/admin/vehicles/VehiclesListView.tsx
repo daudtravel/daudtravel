@@ -10,6 +10,7 @@ import { Link } from "@/src/i18n/routing";
 import PageHeader from "@/src/components/admin/common/PageHeader";
 import PrintButton from "@/src/components/admin/common/PrintButton";
 import ConfirmDialog from "@/src/components/admin/common/ConfirmDialog";
+import Thumb from "@/src/components/admin/common/Thumb";
 import RowActions from "@/src/components/admin/common/RowActions";
 import FilterBar from "@/src/components/admin/list/FilterBar";
 import SearchInput from "@/src/components/admin/list/SearchInput";
@@ -105,9 +106,13 @@ export default function VehiclesListView() {
       sortKey: "brand",
       cell: (row) => (
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-green-50 text-brand-green print:hidden">
-            <Car className="h-4 w-4" />
-          </span>
+          {row.photos.length > 0 ? (
+            <Thumb src={row.photos[0]} className="h-9 w-12 print:hidden" />
+          ) : (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-green-50 text-brand-green print:hidden">
+              <Car className="h-4 w-4" />
+            </span>
+          )}
           <div className="min-w-0">
             <p className="truncate font-semibold text-gray-900">
               {row.brand} {row.model}

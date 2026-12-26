@@ -65,6 +65,21 @@ export function useSaveVehicle() {
   });
 }
 
+export function useVehiclePhotos() {
+  const invalidate = useVehicleInvalidate();
+  const add = useMutation({
+    mutationFn: ({ id, files }: { id: string; files: File[] }) =>
+      vehiclesApi.addPhotos(id, files),
+    onSuccess: invalidate,
+  });
+  const remove = useMutation({
+    mutationFn: ({ id, url }: { id: string; url: string }) =>
+      vehiclesApi.removePhoto(id, url),
+    onSuccess: invalidate,
+  });
+  return { add, remove };
+}
+
 export function useDeleteVehicle() {
   const invalidate = useVehicleInvalidate();
   return useMutation({

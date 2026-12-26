@@ -33,6 +33,8 @@ export interface VehicleSummary {
 }
 
 export interface Vehicle extends VehicleSummary {
+  /** Back office only. */
+  photos: string[];
   color: string | null;
   notes: string | null;
   driverId: string | null;
