@@ -890,7 +890,12 @@
     "preparing": "Hazırlanıyor…",
     "generatedAt": "Yazdırma: {date}",
     "generatedBy": "Hazırlayan: {name}",
-    "filtersApplied": "Filtreler: {filters}"
+    "filtersApplied": "Filtreler: {filters}",
+    "homeScreenTitle": "Yazdırma penceresi açılmıyor mu?",
+    "homeScreenText": "Ana ekrandaki simgeden iPhone yazdırmaya izin vermeyebilir. Bağlantıyı kopyalayıp Safari'de açın. Kalıcı çözüm: simgeyi silin, Safari'den “Web Uygulaması Olarak Aç” kapalıyken yeniden ekleyin.",
+    "copyLink": "Bağlantıyı kopyala",
+    "linkCopied": "Bağlantı kopyalandı",
+    "copyFailed": "Bağlantı kopyalanamadı"
   },
   "form": {
     "back": "Geri",
@@ -1404,7 +1409,7 @@
     "fxRate": "Kur",
     "countLabel": "{count, plural, one {# rezervasyon} other {# rezervasyon}}",
     "voucher": "Voucher",
-    "voucherHint": "Müşteri nüshası: maliyet, kâr, komisyon ve notlar yer almaz.",
+    "voucherHint": "Müşteri nüshası: maliyet, kâr ve komisyon asla yer almaz.",
     "printVoucher": "Voucher yazdır",
     "printInternal": "Ofis çıktısı",
     "roomType": "Oda tipi",
@@ -1416,7 +1421,11 @@
     "agreedPrice": "Anlaşılan fiyat",
     "agreedPriceHint": "Paketin tamamı için tek fiyat. Kalan ve kâr bundan hesaplanır.",
     "agreedPriceConverted": "Bu paket satır fiyatlarıyla kaydedilmişti. Toplamı tek fiyat olarak alındı, tutar aynı.",
-    "packageFormHint": "Paketin tek fiyatını ve her satırın bize maliyetini girin."
+    "packageFormHint": "Paketin tek fiyatını ve her satırın bize maliyetini girin.",
+    "enteredBy": "Kaydı giren",
+    "lineNotes": "Satır notları",
+    "voucherOptions": "Voucher'da neler görünsün?",
+    "voucherOptionsHint": "Seçiminiz bu tarayıcıda hatırlanır. Notlarda iç bilgi olabilir; açmadan önce okuyun."
   },
   "transactions": {
     "subtitle": "Ofisin kazandığı ve harcadığı",

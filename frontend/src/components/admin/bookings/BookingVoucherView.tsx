@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Mail, Phone, Printer, User } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
@@ -7,10 +8,26 @@ import { Badge } from "@/src/components/ui/badge";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import { Link } from "@/src/i18n/routing";
 import PageHeader from "@/src/components/admin/common/PageHeader";
+import HomeScreenPrintHint from "@/src/components/admin/common/HomeScreenPrintHint";
 import Panel from "@/src/components/admin/common/Panel";
 import { useBooking } from "@/src/hooks/admin/useBookings";
-import { formatDateOnly, formatNumber } from "@/src/utlis/admin/format";
+import {
+  balanceTone,
+  PAID_TONE,
+  PRICE_TONE,
+} from "@/src/utlis/admin/amountTone";
+import {
+  formatDateOnly,
+  formatNumber,
+  fullName,
+} from "@/src/utlis/admin/format";
 import { adminPaths } from "@/src/utlis/admin/paths";
+import {
+  parseVoucherOptions,
+  VOUCHER_OPTIONS,
+  VOUCHER_OPTIONS_KEY,
+  type VoucherOption,
+} from "@/src/utlis/admin/voucherOptions";
 import { cn } from "@/src/utlis/cn";
 import BookingItemDetails from "./BookingItemDetails";
 import { bookingNumber, STATUS_TONE } from "./BookingDetailView";
@@ -20,13 +37,35 @@ import { bookingNumber, STATUS_TONE } from "./BookingDetailView";
  *
  * Phones may lay the page out again while the print sheet is open (changing
  * the scale does), so it can't be the booking page with parts hidden for a
- * moment. Costs, profit, commissions, the exchange rate, notes and staff or
- * partner names must never be rendered here, not even hidden.
+ * moment. Costs, profit and commissions must never be rendered here, not even
+ * hidden; staff and partner names, the rate and notes only when ticked.
  */
 export default function BookingVoucherView({ id }: { id: string }) {
   const t = useTranslations("admin");
   const locale = useLocale();
   const { data: b, isLoading, isError } = useBooking(id);
+  const [options, setOptions] = useState(() => parseVoucherOptions(null));
+
+  // The last choice made in this browser
+  useEffect(() => {
+    try {
+      setOptions(
+        parseVoucherOptions(localStorage.getItem(VOUCHER_OPTIONS_KEY))
+      );
+    } catch {
+      // No storage (private mode): everything stays off
+    }
+  }, []);
+
+  const setOption = (option: VoucherOption, on: boolean) => {
+    const next = { ...options, [option]: on };
+    setOptions(next);
+    try {
+      localStorage.setItem(VOUCHER_OPTIONS_KEY, JSON.stringify(next));
+    } catch {
+      // Still applies to this printout
+    }
+  };
 
   if (isLoading) {
     return (
@@ -63,14 +102,37 @@ export default function BookingVoucherView({ id }: { id: string }) {
   const pricePerLine = b.type !== "PACKAGE";
 
   const amounts = [
-    { key: "totalPrice", amount: b.totalPrice, tone: "text-gray-900" },
-    { key: "paidAmount", amount: b.paidAmount, tone: "text-gray-900" },
+    { key: "totalPrice", amount: b.totalPrice, tone: PRICE_TONE },
+    { key: "paidAmount", amount: b.paidAmount, tone: PAID_TONE },
     {
       key: "balanceDue",
       amount: b.balanceDue,
-      tone: b.balanceDue > 0 ? "text-amber-600" : "text-gray-400",
+      tone: balanceTone(b.balanceDue),
     },
   ];
+
+  const optionLabels: Record<VoucherOption, string> = {
+    enteredBy: t("bookings.enteredBy"),
+    fxRate: t("bookings.fxRate"),
+    referrer: t("bookings.referrer"),
+    notes: t("common.notes"),
+    lineNotes: t("bookings.lineNotes"),
+  };
+
+  /** Ticked details that this booking actually has. */
+  const extras = [
+    options.enteredBy &&
+      b.createdBy && { key: "enteredBy", value: fullName(b.createdBy) },
+    options.referrer &&
+      b.referrer && { key: "referrer", value: b.referrer.name },
+    options.fxRate &&
+      b.currency !== "GEL" && {
+        key: "fxRate",
+        value: `1 ${b.currency} = ${formatNumber(b.fxRate, locale, {
+          maximumFractionDigits: 4,
+        })} GEL`,
+      },
+  ].filter((extra) => !!extra);
 
   return (
     <div className="space-y-4">
@@ -88,6 +150,31 @@ export default function BookingVoucherView({ id }: { id: string }) {
           </Button>
         }
       />
+
+      <HomeScreenPrintHint />
+
+      <Panel
+        title={t("bookings.voucherOptions")}
+        description={t("bookings.voucherOptionsHint")}
+        className="print:hidden"
+      >
+        <div className="flex flex-wrap gap-x-6 gap-y-3">
+          {VOUCHER_OPTIONS.map((option) => (
+            <label
+              key={option}
+              className="flex cursor-pointer items-center gap-2 text-sm text-gray-700"
+            >
+              <input
+                type="checkbox"
+                checked={options[option]}
+                onChange={(e) => setOption(option, e.target.checked)}
+                className="h-4 w-4 accent-brand-green"
+              />
+              {optionLabels[option]}
+            </label>
+          ))}
+        </div>
+      </Panel>
 
       <Panel>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -132,6 +219,11 @@ export default function BookingVoucherView({ id }: { id: string }) {
                 {t("bookings.paymentMethod")}: {b.paymentMethod}
               </p>
             )}
+            {extras.map((extra) => (
+              <p key={extra.key} className="mt-1 text-sm text-gray-600">
+                {t(`bookings.${extra.key}`)}: {extra.value}
+              </p>
+            ))}
           </div>
 
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
@@ -180,6 +272,9 @@ export default function BookingVoucherView({ id }: { id: string }) {
                 </td>
                 <td className="px-3 py-3 text-xs text-gray-600 sm:px-5">
                   <BookingItemDetails item={item} />
+                  {options.lineNotes && item.notes && (
+                    <p className="italic">{item.notes}</p>
+                  )}
                 </td>
                 {pricePerLine && (
                   <td className="px-3 py-3 text-end font-semibold tabular-nums sm:px-5">
@@ -203,6 +298,12 @@ export default function BookingVoucherView({ id }: { id: string }) {
           )}
         </table>
       </Panel>
+
+      {options.notes && b.notes && (
+        <Panel title={t("common.notes")}>
+          <p className="whitespace-pre-line text-sm text-gray-700">{b.notes}</p>
+        </Panel>
+      )}
     </div>
   );
 }

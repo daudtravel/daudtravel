@@ -890,7 +890,12 @@
     "preparing": "Preparing…",
     "generatedAt": "Printed {date}",
     "generatedBy": "By {name}",
-    "filtersApplied": "Filters: {filters}"
+    "filtersApplied": "Filters: {filters}",
+    "homeScreenTitle": "Does the print window not open?",
+    "homeScreenText": "From the Home Screen icon, iPhone may not allow printing. Copy the link and open it in Safari. To fix it for good, delete the icon and add it again from Safari with “Open as Web App” turned off.",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyFailed": "The link could not be copied"
   },
   "form": {
     "back": "Back",
@@ -1404,7 +1409,7 @@
     "fxRate": "Exchange rate",
     "countLabel": "{count, plural, one {# booking} other {# bookings}}",
     "voucher": "Voucher",
-    "voucherHint": "The client's copy: no costs, profit, commissions or notes.",
+    "voucherHint": "The client's copy: cost, profit and commissions are never on it.",
     "printVoucher": "Print voucher",
     "printInternal": "Print internal sheet",
     "roomType": "Room type",
@@ -1416,7 +1421,11 @@
     "agreedPrice": "Agreed price",
     "agreedPriceHint": "One price for the whole package. The balance and the profit are worked out from it.",
     "agreedPriceConverted": "This package was saved with a price per line. Their total is now the one price; the amount is the same.",
-    "packageFormHint": "Enter the one price of the package and what each line costs us."
+    "packageFormHint": "Enter the one price of the package and what each line costs us.",
+    "enteredBy": "Entered by",
+    "lineNotes": "Line notes",
+    "voucherOptions": "What should the voucher show?",
+    "voucherOptionsHint": "Your choice is remembered in this browser. Notes may hold internal information; read them before showing them."
   },
   "transactions": {
     "subtitle": "What the office earns and what it spends",

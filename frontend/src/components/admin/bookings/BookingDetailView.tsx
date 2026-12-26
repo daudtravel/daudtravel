@@ -20,6 +20,7 @@ import { Skeleton } from "@/src/components/ui/skeleton";
 import { Switch } from "@/src/components/ui/switch";
 import { Link, useRouter } from "@/src/i18n/routing";
 import PageHeader from "@/src/components/admin/common/PageHeader";
+import HomeScreenPrintHint from "@/src/components/admin/common/HomeScreenPrintHint";
 import Panel from "@/src/components/admin/common/Panel";
 import ConfirmDialog from "@/src/components/admin/common/ConfirmDialog";
 import {
@@ -30,6 +31,11 @@ import {
   useSupplierPaid,
 } from "@/src/hooks/admin/useBookings";
 import { usePermissions } from "@/src/components/admin/access/usePermissions";
+import {
+  balanceTone,
+  PAID_TONE,
+  PRICE_TONE,
+} from "@/src/utlis/admin/amountTone";
 import { useApiErrorMessage } from "@/src/utlis/admin/errors";
 import {
   formatDateOnly,
@@ -199,6 +205,8 @@ export default function BookingDetailView({ id }: { id: string }) {
         }
       />
 
+      <HomeScreenPrintHint />
+
       {/* Summary */}
       <Panel>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -256,7 +264,9 @@ export default function BookingDetailView({ id }: { id: string }) {
               <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                 {t(costsOnly ? "bookings.agreedPrice" : "bookings.totalPrice")}
               </dt>
-              <dd className="text-lg font-bold tabular-nums text-gray-900">
+              <dd
+                className={cn("text-lg font-bold tabular-nums", PRICE_TONE)}
+              >
                 {money(b.totalPrice, b.currency)}
               </dd>
             </div>
@@ -264,7 +274,7 @@ export default function BookingDetailView({ id }: { id: string }) {
               <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                 {t("bookings.paidAmount")}
               </dt>
-              <dd className="text-lg font-bold tabular-nums text-gray-900">
+              <dd className={cn("text-lg font-bold tabular-nums", PAID_TONE)}>
                 {money(b.paidAmount, b.currency)}
               </dd>
             </div>
@@ -275,7 +285,7 @@ export default function BookingDetailView({ id }: { id: string }) {
               <dd
                 className={cn(
                   "text-lg font-bold tabular-nums",
-                  b.balanceDue > 0 ? "text-amber-600" : "text-gray-400"
+                  balanceTone(b.balanceDue)
                 )}
               >
                 {money(b.balanceDue, b.currency)}
@@ -398,17 +408,24 @@ export default function BookingDetailView({ id }: { id: string }) {
                     {can("BOOKINGS_HOTEL", "edit") ||
                     can("BOOKINGS_TOUR", "edit") ||
                     can("BOOKINGS_PACKAGE", "edit") ? (
-                      <Switch
-                        checked={item.supplierPaid}
-                        disabled={supplierPaid.isPending}
-                        onCheckedChange={(checked) =>
-                          supplierPaid
-                            .mutateAsync({ itemId: item.id, paid: checked })
-                            .catch((error) => toast.error(errorMessage(error)))
-                        }
-                        aria-label={t("bookings.supplierPaid")}
-                        className="print:hidden"
-                      />
+                      <>
+                        <Switch
+                          checked={item.supplierPaid}
+                          disabled={supplierPaid.isPending}
+                          onCheckedChange={(checked) =>
+                            supplierPaid
+                              .mutateAsync({ itemId: item.id, paid: checked })
+                              .catch((error) =>
+                                toast.error(errorMessage(error))
+                              )
+                          }
+                          aria-label={t("bookings.supplierPaid")}
+                          className="print:hidden"
+                        />
+                        <span className="hidden print:inline">
+                          {item.supplierPaid ? "✓" : "—"}
+                        </span>
+                      </>
                     ) : (
                       <span>{item.supplierPaid ? "✓" : "—"}</span>
                     )}
@@ -476,22 +493,27 @@ export default function BookingDetailView({ id }: { id: string }) {
                 {can("BOOKINGS_HOTEL", "edit") ||
                 can("BOOKINGS_TOUR", "edit") ||
                 can("BOOKINGS_PACKAGE", "edit") ? (
-                  <label className="flex items-center gap-2 text-xs text-gray-600 print:hidden">
-                    <Switch
-                      checked={commission.paid}
-                      disabled={commissionPaid.isPending}
-                      onCheckedChange={(checked) =>
-                        commissionPaid
-                          .mutateAsync({
-                            commissionId: commission.id,
-                            paid: checked,
-                          })
-                          .catch((error) => toast.error(errorMessage(error)))
-                      }
-                      aria-label={t("bookings.commissionPaid")}
-                    />
-                    {t("bookings.commissionPaid")}
-                  </label>
+                  <>
+                    <label className="flex items-center gap-2 text-xs text-gray-600 print:hidden">
+                      <Switch
+                        checked={commission.paid}
+                        disabled={commissionPaid.isPending}
+                        onCheckedChange={(checked) =>
+                          commissionPaid
+                            .mutateAsync({
+                              commissionId: commission.id,
+                              paid: checked,
+                            })
+                            .catch((error) => toast.error(errorMessage(error)))
+                        }
+                        aria-label={t("bookings.commissionPaid")}
+                      />
+                      {t("bookings.commissionPaid")}
+                    </label>
+                    {commission.paid && (
+                      <CheckCircle2 className="hidden h-4 w-4 text-brand-green print:block" />
+                    )}
+                  </>
                 ) : (
                   commission.paid && (
                     <CheckCircle2 className="h-4 w-4 text-brand-green" />
